@@ -1,11 +1,10 @@
-import React from 'react'
+import { DashboardScreen } from "@/components/dashboard-screen";
 
-const page = () => {
-  return (
-    <div>
-        <h1>Tableau de bord</h1>
-    </div>
-  )
+export const instant = false;
+export const metadata = { title: "Tableau de bord" };
+
+export default function Page(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return <DashboardScreen searchParams={props.searchParams} />;
 }
-
-export default page

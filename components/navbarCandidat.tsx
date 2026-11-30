@@ -27,8 +27,8 @@ function sections(): RoleNavSection[] {
 
 function shortLabel(label: string) {
   if (label.startsWith("Tableau")) return "Accueil";
+  if (label.startsWith("CV et") || label.startsWith("Dipl")) return "Diplômes";
   if (label.startsWith("CV")) return "CV";
-  if (label.startsWith("Dipl")) return "Diplômes";
   if (label.startsWith("Port")) return "Portfolio";
   if (label.startsWith("Offre")) return "Offres";
   if (label.startsWith("Suivi")) return "Suivi";

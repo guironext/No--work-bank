@@ -260,7 +260,7 @@ export function HomeView({
             <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
               {opportunities.length > 0 ? <span className="chip">{opportunities.length}</span> : null}
               <Link
-                href="/opportunités"
+                href="/opportunites"
                 className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-bold text-blue shadow-sm transition hover:border-blue/30 hover:bg-blue/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
               >
                 {t.opportunitySeeAll}

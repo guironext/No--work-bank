@@ -26,7 +26,7 @@ async function OpportunityDetails({ params, searchParams }: OpportunityPageProps
     <PublicFrame>
       <main className="mx-auto w-full max-w-5xl">
         <Link
-          href="/#opportunites"
+          href="/opportunites"
           className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-blue transition hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue"
         >
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4">

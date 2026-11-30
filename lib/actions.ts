@@ -1411,7 +1411,7 @@ export async function submitOpportunityApplication(formData: FormData) {
     where: { id: opportunityId, validatedAt: { not: null } },
     select: { title: true },
   });
-  if (!opportunity) fail("/opportunités", "Cette opportunité n’est plus disponible.");
+  if (!opportunity) fail("/opportunites", "Cette opportunité n’est plus disponible.");
 
   await db.opportunityApplication.create({
     data: {

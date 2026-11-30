@@ -21,6 +21,10 @@ Depuis l’administration, les administrateurs peuvent générer des liens d’i
 
 Clerk est en clés de développement. Pour rattacher l'application à votre compte : `npx clerk auth login`.
 
+## Fichiers téléversés
+
+En local, les documents restent dans `public/uploads`. En production sur Vercel, ils sont stockés dans Vercel Blob afin de rester disponibles après les redéploiements. Créez un store Blob avec un accès **Public**, puis connectez-le au projet Vercel pour les environnements souhaités. Les images et documents téléversés avant cette configuration doivent être envoyés à nouveau.
+
 ## Paiements
 
 Les demandes enregistrent un paiement en attente (CinetPay, Mobile Money ou carte). L'encaissement réel sera branché après validation de la passerelle. L'administration peut confirmer un paiement : l'abonnement et la commission d'un ambassadeur parrain sont alors calculés.

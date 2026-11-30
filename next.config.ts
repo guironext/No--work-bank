@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/connexion", destination: "/sign-in", permanent: false },
       { source: "/inscription", destination: "/sign-up", permanent: false },
+      { source: "/opportunités", destination: "/opportunites", permanent: false },
+      { source: "/opportunités/:id", destination: "/opportunites/:id", permanent: false },
     ];
   },
   experimental: {

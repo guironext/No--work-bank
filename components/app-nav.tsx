@@ -13,7 +13,8 @@ function active(path: string, href: string, home: string, hash: string) {
   const [target, anchor] = href.split("#");
   const targetPath = target.split("?")[0];
   if (anchor) return path === targetPath && hash === `#${anchor}`;
-  if (targetPath === pathOf(home)) return path === targetPath;
+  if (targetPath === pathOf(home)) return path === targetPath && hash.length === 0;
+  if (hash && path === targetPath) return false;
   return path === targetPath || path.startsWith(`${targetPath}/`);
 }
 

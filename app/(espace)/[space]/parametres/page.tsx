@@ -43,6 +43,8 @@ export default async function SettingsPage(props: {
         <SubmitButton variant="btn btn-ghost">Demander la suppression</SubmitButton>
       </form>
       <p className="text-sm">
+        {/* This downloads account data from the API. It is not an app page. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className="font-semibold text-blue" href="/api/moi">Télécharger mes données</a>
       </p>
     </div>

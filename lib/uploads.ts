@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { del, put } from "@vercel/blob";
 
 const TYPES: Record<string, string> = {
   "application/pdf": "pdf",
@@ -17,6 +18,50 @@ const MANAGER_EXAM_TYPES: Record<string, string> = {
 
 const MAX_BYTES = 6 * 1024 * 1024;
 
+async function storeUpload(key: string, file: File) {
+  if (process.env.VERCEL) {
+    const blob = await put(key, file, {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: file.type,
+    });
+    return blob.url;
+  }
+
+  const target = path.join(process.cwd(), "public", key);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, Buffer.from(await file.arrayBuffer()));
+  return `/${key}`;
+}
+
+async function removeUpload(url: string | null, prefix: string, localRoot: string) {
+  if (!url) return;
+
+  if (url.startsWith("/")) {
+    if (!url.startsWith(prefix)) return;
+    const root = path.resolve(process.cwd(), "public", localRoot);
+    const target = path.resolve(process.cwd(), "public", url.slice(1));
+    if (target === root || !target.startsWith(`${root}${path.sep}`)) return;
+
+    try {
+      await unlink(target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    return;
+  }
+
+  if (!URL.canParse(url)) return;
+  const blobUrl = new URL(url);
+  if (
+    blobUrl.protocol === "https:" &&
+    blobUrl.hostname.endsWith(".public.blob.vercel-storage.com") &&
+    blobUrl.pathname.startsWith(prefix)
+  ) {
+    await del(url);
+  }
+}
+
 export async function storeCvDocument(memberId: string, entry: FormDataEntryValue | null) {
   if (!(entry instanceof File) || entry.size === 0) return { url: "" };
   if (entry.size > MAX_BYTES) return { error: "Le document dépasse 6 Mo." };
@@ -24,19 +69,14 @@ export async function storeCvDocument(memberId: string, entry: FormDataEntryValu
   if (!extension) return { error: "Joignez un PDF, JPG, PNG ou WEBP." };
   if (!/^[0-9a-f-]{36}$/i.test(memberId)) return { error: "Envoi refusé." };
 
-  const folder = path.join(process.cwd(), "public", "uploads", "cv", memberId);
-  await mkdir(folder, { recursive: true });
-  const filename = `${randomUUID()}.${extension}`;
-  await writeFile(path.join(folder, filename), Buffer.from(await entry.arrayBuffer()));
-  return { url: `/uploads/cv/${memberId}/${filename}` };
+  const key = `uploads/cv/${memberId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
 }
 
 export async function removeCvDocument(memberId: string, url: string | null) {
-  if (!url?.startsWith(`/uploads/cv/${memberId}/`)) return;
-  const root = path.resolve(process.cwd(), "public", "uploads", "cv", memberId);
-  const target = path.resolve(process.cwd(), "public", url.replace(/^\//, ""));
-  if (target !== root && !target.startsWith(`${root}${path.sep}`)) return;
-  await unlink(target).catch(() => undefined);
+  if (!/^[0-9a-f-]{36}$/i.test(memberId)) return;
+  const prefix = `/uploads/cv/${memberId}/`;
+  await removeUpload(url, prefix, `uploads/cv/${memberId}`);
 }
 
 export async function storeManagerExamDocument(managerId: string, entry: FormDataEntryValue | null) {
@@ -46,24 +86,14 @@ export async function storeManagerExamDocument(managerId: string, entry: FormDat
   if (!extension) return { error: "Joignez un PDF, un fichier Word, JPG, PNG ou WEBP." };
   if (!/^[0-9a-f-]{36}$/i.test(managerId)) return { error: "Envoi refusé." };
 
-  const folder = path.join(process.cwd(), "public", "uploads", "manager-examens", managerId);
-  await mkdir(folder, { recursive: true });
-  const filename = `${randomUUID()}.${extension}`;
-  await writeFile(path.join(folder, filename), Buffer.from(await entry.arrayBuffer()));
+  const key = `uploads/manager-examens/${managerId}/${randomUUID()}.${extension}`;
+  const url = await storeUpload(key, entry);
   const name = entry.name.replace(/[\\/\0-\x1f\x7f]/g, "_").trim().slice(0, 180) || `document.${extension}`;
-  return { url: `/uploads/manager-examens/${managerId}/${filename}`, name };
+  return { url, name };
 }
 
 export async function removeManagerExamDocument(managerId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
   const prefix = `/uploads/manager-examens/${managerId}/`;
-  if (!url?.startsWith(prefix) || !/^[0-9a-f-]{36}$/i.test(managerId)) return;
-  const root = path.resolve(process.cwd(), "public", "uploads", "manager-examens", managerId);
-  const target = path.resolve(process.cwd(), "public", url.replace(/^\//, ""));
-  if (target === root || !target.startsWith(`${root}${path.sep}`)) return;
-
-  try {
-    await unlink(target);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
+  await removeUpload(url, prefix, `uploads/manager-examens/${managerId}`);
 }
