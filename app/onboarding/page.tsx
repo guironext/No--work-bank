@@ -18,16 +18,16 @@ export default async function OnboardingPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const searchParams = await props.searchParams;
+  const member = await getMember();
+  if (member) {
+    redirect(member.approvalStatus === "approved" ? spaceHome(member.role) : "/validation-compte");
+  }
+
   const token = one(searchParams.invitation);
   if (!token) redirect("/sign-up");
 
   const { userId } = await auth();
   if (!userId) redirect(`/sign-up?invitation=${encodeURIComponent(token)}`);
-
-  const member = await getMember();
-  if (member) {
-    redirect(member.approvalStatus === "approved" ? spaceHome(member.role) : "/validation-compte");
-  }
 
   const invitation = await findActiveInvitation(token);
   const user = await currentUser();

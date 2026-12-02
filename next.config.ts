@@ -7,7 +7,17 @@ const nextConfig: NextConfig = {
       { source: "/inscription", destination: "/sign-up", permanent: false },
       { source: "/opportunités", destination: "/opportunites", permanent: false },
       { source: "/opportunités/:id", destination: "/opportunites/:id", permanent: false },
+      { source: "/candidature", destination: "/candidat", permanent: false },
+      { source: "/candidature/:path*", destination: "/candidat/:path*", permanent: false },
     ];
+  },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "*.public.blob.vercel-storage.com",
+      },
+    ],
   },
   experimental: {
     agentFeedback: true,

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicFrame } from "@/components/public-frame";
@@ -71,6 +72,15 @@ async function OpportunityDetails({ params, searchParams }: OpportunityPageProps
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <article className="card min-w-0 p-5 sm:p-7">
+            {opportunity.imageUrl ? (
+              <Image
+                src={opportunity.imageUrl}
+                alt=""
+                width={1200}
+                height={675}
+                className="mb-5 aspect-[16/9] w-full rounded-2xl object-cover"
+              />
+            ) : null}
             <h2 className="text-lg font-bold text-navy">À propos de cette opportunité</h2>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-ink/75">
               {opportunity.description}

@@ -5,7 +5,7 @@ import { Logo } from "@/components/logo";
 import { SubmitButton } from "@/components/submit";
 import { Flash } from "@/components/ui";
 import { completeOnboarding } from "@/lib/actions";
-import { ROLES } from "@/lib/constants";
+import { isSignupRole, ROLES } from "@/lib/constants";
 import { listCities, listCountries } from "@/lib/data";
 import { one } from "@/lib/http";
 import { getMember } from "@/lib/member";
@@ -120,7 +120,7 @@ export default async function WelcomePage(props: {
             <fieldset className="welcome-roles">
               <legend>Type de compte</legend>
               <div className="role-grid sm:grid-cols-2">
-                {ROLES.filter(([value]) => value !== "admin").map(([value, label, text]) => (
+                {ROLES.filter(([value]) => isSignupRole(value)).map(([value, label, text]) => (
                   <label key={value} className="role-option">
                     <input type="radio" name="role" value={value} required defaultChecked={value === "candidat"} />
                     <span className="role-option-label">{label}</span>
@@ -128,6 +128,10 @@ export default async function WelcomePage(props: {
                   </label>
                 ))}
               </div>
+              <p className="mt-3 text-xs leading-5 text-ink/60">
+                Les autres types de compte sont uniquement accessibles sur invitation. Votre compte sera activé après
+                validation par l&apos;administrateur.
+              </p>
             </fieldset>
             <label className="field">
               <span>Code de parrainage</span>

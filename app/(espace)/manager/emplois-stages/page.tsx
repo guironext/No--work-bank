@@ -3,12 +3,13 @@ import { ManagerEmploymentActions } from "@/components/manager-employment-action
 import { Empty } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { listManagerEmploymentPosts } from "@/lib/data";
+import { requireMember } from "@/lib/member";
 
 export const instant = false;
 export const metadata = { title: "Emplois et stages" };
 
 export default async function ManagerEmploymentPage() {
-  const posts = await listManagerEmploymentPosts();
+  const [posts, member] = await Promise.all([listManagerEmploymentPosts(), requireMember()]);
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 sm:gap-8">
@@ -17,7 +18,7 @@ export default async function ManagerEmploymentPage() {
           <p className="text-xs font-bold tracking-[0.18em] text-[#f3c56a] uppercase">Espace Manager · Recrutement</p>
           <h1 className="display mt-2 text-3xl sm:text-4xl">Emplois et stages</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">
-            Ajoutez une offre et retrouvez toutes les publications de l’équipe dans cet espace.
+            Ajoutez une offre, puis validez-la vous-même. Elle n’est publiée qu’après votre validation.
           </p>
         </div>
         <ManagerEmploymentDialog />
@@ -123,6 +124,7 @@ export default async function ManagerEmploymentPage() {
                     id={post.id}
                     title={post.title}
                     initiallyValidated={post.validatedAt !== null}
+                    ownedByViewer={post.managerId === member.id}
                   />
                 </article>
               );
@@ -131,7 +133,7 @@ export default async function ManagerEmploymentPage() {
         ) : (
           <Empty
             title="Aucune offre pour le moment"
-            text="Ajoutez votre première offre d’emploi ou de stage : elle apparaîtra ici après son enregistrement."
+            text="Ajoutez votre première offre d’emploi ou de stage. Elle restera en attente jusqu’à ce que vous la validiez."
           />
         )}
       </section>

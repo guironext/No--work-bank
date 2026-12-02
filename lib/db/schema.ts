@@ -2,14 +2,10 @@ export type { Application, Company, Job, Member } from "../generated/prisma/clie
 
 export const ROLE_VALUES = [
   "candidat",
-  "professionnel",
-  "entrepreneur",
   "entreprise",
-  "universite",
-  "recruteur",
-  "investisseur",
+  "centre_formation",
+  "directeur",
   "formateur",
-  "ambassadeur",
   "admin",
   "manager",
   "comptable",

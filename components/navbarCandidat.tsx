@@ -27,7 +27,6 @@ function sections(): RoleNavSection[] {
 
 function shortLabel(label: string) {
   if (label.startsWith("Tableau")) return "Accueil";
-  if (label.startsWith("CV et") || label.startsWith("Dipl")) return "Diplômes";
   if (label.startsWith("CV")) return "CV";
   if (label.startsWith("Port")) return "Portfolio";
   if (label.startsWith("Offre")) return "Offres";
@@ -37,7 +36,7 @@ function shortLabel(label: string) {
 
 function iconName(href: string, label: string) {
   const blob = `${href} ${label}`.toLowerCase();
-  if (blob.includes("dipl")) return "award";
+  if (blob.includes("invitation")) return "mail";
   if (blob.includes("portfolio")) return "layers";
   if (blob.includes("emploi") || blob.includes("offre")) return "briefcase";
   if (blob.includes("suivi")) return "check";
@@ -66,12 +65,6 @@ function NavIcon({ name }: { name: string }) {
           <path d="M14 3.5V8h4.5M8.5 12.5h7M8.5 16h5" />
         </>
       ) : null}
-      {name === "award" ? (
-        <>
-          <circle cx="12" cy="9" r="5" />
-          <path d="m8.5 13.2-1.2 6.3L12 17l4.7 2.5-1.2-6.3" />
-        </>
-      ) : null}
       {name === "layers" ? (
         <>
           <path d="m12 4 8 4-8 4-8-4 8-4z" />
@@ -91,6 +84,12 @@ function NavIcon({ name }: { name: string }) {
           <path d="m9.2 11 1.8 1.8 3.8-3.8" />
         </>
       ) : null}
+      {name === "mail" ? (
+        <>
+          <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+          <path d="m4 7.5 8 5.5 8-5.5" />
+        </>
+      ) : null}
       {name === "chat" ? <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7A2.5 2.5 0 0 1 16.5 16H9l-4 3v-3.2A2.5 2.5 0 0 1 5 13.5z" /> : null}
       {name === "search" ? (
         <>
@@ -107,7 +106,7 @@ export function NavbarCandidat() {
   const [hash, setHash] = useState("");
   const groups = sections();
   const links = groups.flatMap((section) => section.links);
-  const home = links[0]?.href ?? "/candidature";
+  const home = links[0]?.href ?? "/candidat";
 
   useEffect(() => {
     const sync = () => setHash(window.location.hash);

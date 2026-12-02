@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ManagerOnlineEmploymentActions } from "@/components/manager-online-employment-actions";
 
@@ -8,6 +9,7 @@ export type PublicOnlineEmploymentCardData = {
   companyName: string;
   registrationLink: string | null;
   contact: string | null;
+  imageUrl?: string | null;
 };
 
 export function PublicOnlineEmploymentCard({
@@ -18,8 +20,21 @@ export function PublicOnlineEmploymentCard({
   managerControls?: boolean;
 }) {
   return (
-    <article className="card group relative flex h-full min-w-0 flex-col overflow-hidden p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl sm:p-5">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue via-green to-gold" />
+    <article className="card group relative flex h-full min-w-0 flex-col overflow-hidden p-0 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl">
+      {post.imageUrl ? (
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-navy/5 sm:aspect-[16/9]">
+          <Image
+            src={post.imageUrl}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 22rem, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition duration-300 group-hover:scale-[1.03]"
+          />
+        </div>
+      ) : (
+        <div aria-hidden="true" className="h-1 bg-gradient-to-r from-blue via-green to-gold" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="inline-flex items-center gap-1 rounded-full bg-green/10 px-2.5 py-1 text-[10px] font-bold text-leaf">
@@ -84,6 +99,7 @@ export function PublicOnlineEmploymentCard({
       {managerControls ? (
         <ManagerOnlineEmploymentActions id={post.id} title={post.title} initiallyValidated />
       ) : null}
+      </div>
     </article>
   );
 }

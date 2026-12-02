@@ -7,10 +7,12 @@ export function ManagerEmploymentActions({
   id,
   title,
   initiallyValidated,
+  ownedByViewer,
 }: {
   id: string;
   title: string;
   initiallyValidated: boolean;
+  ownedByViewer: boolean;
 }) {
   const [validated, setValidated] = useState(initiallyValidated);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -92,25 +94,31 @@ export function ManagerEmploymentActions({
                 {validated ? "Validée" : "À valider"}
               </p>
               <p className="mt-0.5 text-xs text-ink/55">
-                {validated ? "Cette offre est active." : "Validez cette offre pour l’activer."}
+                {validated
+                  ? "Cette offre est publiée."
+                  : ownedByViewer
+                    ? "Validez cette offre pour la publier."
+                    : "En attente de validation par le manager qui l’a créée."}
               </p>
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              aria-label={validated ? `Offre déjà validée : ${title}` : `Valider l’offre : ${title}`}
-              title={validated ? "Déjà validée" : "Valider l’offre"}
-              className={`grid size-11 shrink-0 place-items-center rounded-xl border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green disabled:cursor-not-allowed disabled:opacity-55 ${validated ? "border-green/20 bg-green/10 text-green" : "border-line bg-white text-ink/60 hover:border-green/30 hover:bg-green/5 hover:text-green"}`}
-              disabled={pending || validated}
-              onClick={validate}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
-                <circle cx="12" cy="12" r="9" />
-              </svg>
-            </button>
+            {ownedByViewer && (
+              <button
+                type="button"
+                aria-label={validated ? `Offre déjà validée : ${title}` : `Valider l’offre : ${title}`}
+                title={validated ? "Déjà validée" : "Valider l’offre"}
+                className={`grid size-11 shrink-0 place-items-center rounded-xl border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green disabled:cursor-not-allowed disabled:opacity-55 ${validated ? "border-green/20 bg-green/10 text-green" : "border-line bg-white text-ink/60 hover:border-green/30 hover:bg-green/5 hover:text-green"}`}
+                disabled={pending || validated}
+                onClick={validate}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-5">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
+                  <circle cx="12" cy="12" r="9" />
+                </svg>
+              </button>
+            )}
             <button
               type="button"
               aria-label={`Supprimer l’offre : ${title}`}

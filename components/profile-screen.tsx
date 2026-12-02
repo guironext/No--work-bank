@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit";
 import { Flash, PageTitle } from "@/components/ui";
@@ -12,7 +13,9 @@ import {
   deletePortfolio,
   deleteReference,
   deleteSkill,
+  removeProfilePhoto,
   updateProfile,
+  updateProfilePhoto,
 } from "@/lib/actions";
 import { AVAILABILITY, CONTRACTS, EDUCATION_LEVELS } from "@/lib/constants";
 import { listCities, listCountries, profileBundle } from "@/lib/data";
@@ -48,6 +51,57 @@ export async function ProfileScreen({
         </Link>
       </div>
       <Flash error={one(sp.erreur)} ok={one(sp.ok)} />
+      <p
+        className={`rounded-2xl border px-4 py-3 text-sm ${
+          member.cvValidatedAt && (member.shareWithRecruiters || member.cvPublic)
+            ? "border-green/20 bg-green/10 text-leaf"
+            : "border-gold/30 bg-gold/10 text-[#82570d]"
+        }`}
+      >
+        {!member.cvGeneratedAt && !(member.shareWithRecruiters || member.cvPublic)
+          ? "Générez votre CV pour qu’un manager puisse le valider."
+          : !member.cvValidatedAt
+            ? "Votre CV est en attente de validation par un manager."
+            : member.shareWithRecruiters || member.cvPublic
+              ? "Votre CV est validé : il est visible sur la page d’accueil de NOÉ."
+              : "Votre CV est validé. Autorisez le partage dans les autorisations pour qu’il apparaisse sur la page d’accueil."}
+      </p>
+      <section id="photo" className="card flex scroll-mt-24 flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <div className="relative size-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-green/10 shadow-md">
+          {member.photoUrl ? (
+            <Image src={member.photoUrl} alt="Ma photo de profil" fill sizes="96px" className="object-cover" />
+          ) : (
+            <span className="grid size-full place-items-center text-2xl font-extrabold text-green">
+              {`${member.firstName.charAt(0)}${member.lastName.charAt(0)}`.toUpperCase()}
+            </span>
+          )}
+        </div>
+        <div className="grid min-w-0 flex-1 gap-2">
+          <div>
+            <h2 className="font-bold text-navy">Ma photo</h2>
+            <p className="text-xs leading-5 text-ink/60">
+              Elle apparaît sur votre CV et sur votre carte talent. JPG, PNG ou WEBP, 6 Mo maximum.
+            </p>
+          </div>
+          <form action={updateProfilePhoto} className="flex flex-wrap items-center gap-2">
+            <input
+              name="photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+              className="min-w-0 max-w-full text-sm file:mr-3 file:min-h-10 file:rounded-full file:border-0 file:bg-navy file:px-4 file:text-sm file:font-semibold file:text-white"
+            />
+            <SubmitButton>{member.photoUrl ? "Changer la photo" : "Ajouter la photo"}</SubmitButton>
+          </form>
+          {member.photoUrl ? (
+            <form action={removeProfilePhoto}>
+              <button type="submit" className="text-xs font-semibold text-red-700 underline">
+                Retirer la photo
+              </button>
+            </form>
+          ) : null}
+        </div>
+      </section>
       <form id="identite" action={updateProfile} className="card grid scroll-mt-24 gap-3 p-5 md:grid-cols-2">
         <label className="field">
           <span>Prénoms</span>

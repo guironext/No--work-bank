@@ -38,7 +38,7 @@ async function ValidatedTrainingList() {
         </span>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {trainings.map((training) => (
           <PublicTrainingCard key={training.id} training={training} />
         ))}

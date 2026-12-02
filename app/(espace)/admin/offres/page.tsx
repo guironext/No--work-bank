@@ -34,7 +34,7 @@ export default async function JobsAdminPage() {
               Emplois et stages des managers
             </h2>
             <p className="mt-1 text-sm leading-6 text-ink/60">
-              Vérifiez et activez les offres soumises par les managers.
+              Chaque offre reste invisible tant que le manager qui l’a créée ne l’a pas validée.
             </p>
           </div>
           {employmentPosts.length > 0 ? <span className="chip">{employmentPosts.length} offres</span> : null}

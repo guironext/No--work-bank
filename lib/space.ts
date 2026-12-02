@@ -1,13 +1,9 @@
 const SPACE_BY_ROLE: Record<string, string> = {
-  candidat: "candidature",
-  professionnel: "professionnel",
-  entrepreneur: "entrepreneur",
+  candidat: "candidat",
   entreprise: "entreprise",
-  universite: "universite",
-  recruteur: "recruteur",
-  investisseur: "investisseur",
+  centre_formation: "centre-formation",
+  directeur: "directeur",
   formateur: "formateur",
-  ambassadeur: "ambassadeur",
   manager: "manager",
   comptable: "comptable",
 };
@@ -26,6 +22,7 @@ export function spacePrefix(role: string) {
   return `/${spaceSlug(role)}`;
 }
 
+/** Session exclusive de travail de chaque rôle, atteinte dès que le compte est validé. */
 export function spaceHome(role: string) {
   if (role === "admin") return "/admin";
   if (role === "manager") return "/manager";
@@ -104,6 +101,10 @@ export function receivedApplicationHref(role: string, id: string) {
   return `${receivedApplicationsHref(role)}/${id}`;
 }
 
+export function invitationsHref(role: string) {
+  return `${spacePrefix(role)}/invitations`;
+}
+
 function accountLinks(role: string): [string, string][] {
   return [
     [notificationsHref(role), "Alertes"],
@@ -130,44 +131,9 @@ export function navLinks(role: string, showAdmin = false) {
         [favoritesHref(role), "Favoris"],
         [cvHref(role), "Mon CV"],
         [plansHref(role), "Formations"],
+        [invitationsHref(role), "Invitations"],
         [referralHref(role), "Parrainage"],
         [paymentsHref(role), "Paiements"],
-        ...accountLinks(role),
-      ];
-      break;
-    case "professionnel":
-      main = [
-        [home, "Accueil"],
-        [exploreHref(role), "Missions"],
-        [applicationsHref(role), "Suivi"],
-        [messagesHref(role), "Messages"],
-        [profileHref(role), "Profil"],
-      ];
-      extra = [
-        ["/emplois", "Emplois"],
-        [favoritesHref(role), "Favoris"],
-        [cvHref(role), "Portfolio"],
-        [publishHref(role), "Publier"],
-        [plansHref(role), "Abonnements"],
-        [paymentsHref(role), "Paiements"],
-        [referralHref(role), "Parrainage"],
-        ...accountLinks(role),
-      ];
-      break;
-    case "entrepreneur":
-      main = [
-        [home, "Accueil"],
-        [exploreHref(role), "Marchés"],
-        [publishHref(role), "Projets"],
-        [messagesHref(role), "Partenaires"],
-        [profileHref(role), "Profil"],
-      ];
-      extra = [
-        [favoritesHref(role), "Favoris"],
-        [cvHref(role), "Portfolio"],
-        [plansHref(role), "Abonnements"],
-        [paymentsHref(role), "Paiements"],
-        [referralHref(role), "Parrainage"],
         ...accountLinks(role),
       ];
       break;
@@ -182,55 +148,41 @@ export function navLinks(role: string, showAdmin = false) {
       extra = [
         [newJobHref(role), "Offres"],
         [exploreHref(role), "Talents"],
+        ["/marches", "Marchés"],
+        ["/invest", "Invest"],
         [plansHref(role), "Abonnements"],
         [paymentsHref(role), "Paiements"],
         ...accountLinks(role),
       ];
       break;
-    case "universite":
+    case "centre_formation":
       main = [
         [home, "Accueil"],
-        [companyHref(role), "École"],
+        [companyHref(role), "Centre"],
         [newJobHref(role), "Offres"],
         [receivedApplicationsHref(role), "Insertion"],
         [profileHref(role), "Profil"],
       ];
       extra = [
         [exploreHref(role), "Diplômés"],
+        [cvHref(role), "Portfolio"],
         [messagesHref(role), "Messages"],
+        ["/marches", "Marchés"],
         [plansHref(role), "Abonnements"],
         [paymentsHref(role), "Paiements"],
         ...accountLinks(role),
       ];
       break;
-    case "recruteur":
+    case "directeur":
       main = [
         [home, "Accueil"],
-        [exploreHref(role), "Recherche"],
-        [receivedApplicationsHref(role), "Présélection"],
+        [exploreHref(role), "Suivi"],
         [messagesHref(role), "Messages"],
         [profileHref(role), "Profil"],
       ];
       extra = [
-        [companyHref(role), "Cabinet"],
-        [newJobHref(role), "Nouvelle offre"],
-        [favoritesHref(role), "Vivier"],
         [plansHref(role), "Abonnements"],
         [paymentsHref(role), "Paiements"],
-        ...accountLinks(role),
-      ];
-      break;
-    case "investisseur":
-      main = [
-        [home, "Accueil"],
-        [exploreHref(role), "Projets"],
-        [messagesHref(role), "Messages"],
-        [plansHref(role), "Abonnements"],
-        [profileHref(role), "Profil"],
-      ];
-      extra = [
-        [paymentsHref(role), "Paiements"],
-        [referralHref(role), "Parrainage"],
         ...accountLinks(role),
       ];
       break;
@@ -246,20 +198,6 @@ export function navLinks(role: string, showAdmin = false) {
         [cvHref(role), "Profil formateur"],
         [plansHref(role), "Abonnements"],
         [paymentsHref(role), "Paiements"],
-        ...accountLinks(role),
-      ];
-      break;
-    case "ambassadeur":
-      main = [
-        [home, "Accueil"],
-        [referralHref(role), "Parrainage"],
-        [exploreHref(role), "Prospection"],
-        [messagesHref(role), "Messages"],
-        [profileHref(role), "Profil"],
-      ];
-      extra = [
-        [paymentsHref(role), "Commissions"],
-        [plansHref(role), "Abonnements"],
         ...accountLinks(role),
       ];
       break;

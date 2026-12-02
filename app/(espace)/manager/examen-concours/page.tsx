@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ManagerExamConcoursActions } from "@/components/manager-exam-concours-actions";
 import { ManagerExamConcoursDialog } from "@/components/manager-exam-concours-dialog";
 import { Empty } from "@/components/ui";
@@ -80,9 +81,16 @@ export default async function ManagerExamConcoursPage() {
                   {entries.map((item) => (
                     <article
                       key={item.id}
-                      className="card group relative flex h-[22rem] min-w-0 flex-col overflow-hidden p-4 transition-shadow hover:shadow-lg sm:h-[23rem] sm:p-5"
+                      className="card group relative flex h-[22rem] min-w-0 flex-col overflow-hidden p-0 transition-shadow hover:shadow-lg sm:h-[26rem]"
                     >
-                      <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.type === "examen" ? "from-blue via-green to-gold" : "from-green via-blue to-gold"}`} />
+                      {item.imageUrl ? (
+                        <div className="relative aspect-[16/8] w-full shrink-0 overflow-hidden bg-navy/5">
+                          <Image src={item.imageUrl} alt="" fill sizes="(min-width: 1280px) 32rem, 100vw" className="object-cover" />
+                        </div>
+                      ) : (
+                        <div aria-hidden="true" className={`h-1 shrink-0 bg-gradient-to-r ${item.type === "examen" ? "from-blue via-green to-gold" : "from-green via-blue to-gold"}`} />
+                      )}
+                      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">
                       <div
                         tabIndex={0}
                         aria-label={`Contenu de ${item.type === "examen" ? "l’examen" : "du concours"} ${item.title}`}
@@ -156,6 +164,7 @@ export default async function ManagerExamConcoursPage() {
                         title={item.title}
                         initiallyValidated={item.validatedAt !== null}
                       />
+                      </div>
                     </article>
                   ))}
                 </div>

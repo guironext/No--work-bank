@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicFrame } from "@/components/public-frame";
@@ -39,7 +40,13 @@ export default async function CompanyPage(props: { params: Promise<{ id: string 
             </div>
           </header>
 
-          <article className="card mt-6 p-5 sm:p-7">
+          <article className="card mt-6 overflow-hidden p-0">
+            {listing.imageUrl ? (
+              <div className="relative aspect-[16/9] w-full bg-navy/5">
+                <Image src={listing.imageUrl} alt="" fill sizes="(min-width: 1024px) 64rem, 100vw" className="object-cover" priority />
+              </div>
+            ) : null}
+            <div className="p-5 sm:p-7">
             <h2 className="text-lg font-bold text-navy">À propos</h2>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-ink/75">{listing.description}</p>
             {listing.contact || listing.website ? (
@@ -67,6 +74,7 @@ export default async function CompanyPage(props: { params: Promise<{ id: string 
                 ) : null}
               </dl>
             ) : null}
+            </div>
           </article>
         </main>
       </PublicFrame>

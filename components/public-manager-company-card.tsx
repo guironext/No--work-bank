@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ManagerCompanyActions } from "@/components/manager-company-actions";
 
@@ -9,6 +10,7 @@ export type PublicManagerCompanyCardData = {
   location: string;
   website: string | null;
   contact: string | null;
+  imageUrl?: string | null;
 };
 
 export function PublicManagerCompanyCard({
@@ -24,8 +26,20 @@ export function PublicManagerCompanyCard({
       <Link
         href={`/entreprises/${company.id}`}
         aria-label={`Voir la fiche de ${company.title}`}
-        className="flex min-h-0 flex-1 flex-col p-4 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue sm:p-5"
+        className="flex min-h-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-blue"
       >
+        {company.imageUrl ? (
+          <div className="relative aspect-[16/10] w-full overflow-hidden bg-navy/5 sm:aspect-[16/9]">
+            <Image
+              src={company.imageUrl}
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 22rem, (min-width: 640px) 50vw, 100vw"
+              className="object-cover transition duration-300 group-hover:scale-[1.03]"
+            />
+          </div>
+        ) : null}
+        <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="inline-flex items-center gap-1 rounded-full bg-green/10 px-2.5 py-1 text-[10px] font-bold text-leaf">
@@ -78,6 +92,7 @@ export function PublicManagerCompanyCard({
             <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </span>
+        </div>
       </Link>
 
       {managerControls ? (

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ManagerOnlineEmploymentActions } from "@/components/manager-online-employment-actions";
 import { ManagerOnlineEmploymentDialog } from "@/components/manager-online-employment-dialog";
 import { Empty } from "@/components/ui";
@@ -52,9 +53,16 @@ export default async function ManagerOnlineEmploymentPage() {
             {posts.map((post) => (
               <article
                 key={post.id}
-                className="card group relative flex h-[24rem] min-w-0 flex-col overflow-hidden p-4 transition-shadow hover:shadow-lg sm:h-[26rem] sm:p-5"
+                className="card group relative flex h-[24rem] min-w-0 flex-col overflow-hidden p-0 transition-shadow hover:shadow-lg sm:h-[28rem]"
               >
-                <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue via-green to-gold" />
+                {post.imageUrl ? (
+                  <div className="relative aspect-[16/8] w-full shrink-0 overflow-hidden bg-navy/5">
+                    <Image src={post.imageUrl} alt="" fill sizes="(min-width: 1024px) 32rem, 100vw" className="object-cover" />
+                  </div>
+                ) : (
+                  <div aria-hidden="true" className="h-1 shrink-0 bg-gradient-to-r from-blue via-green to-gold" />
+                )}
+                <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">
                 <div
                   tabIndex={0}
                   aria-label={`Contenu de l’offre ${post.title}`}
@@ -122,6 +130,7 @@ export default async function ManagerOnlineEmploymentPage() {
                   title={post.title}
                   initiallyValidated={post.validatedAt !== null}
                 />
+                </div>
               </article>
             ))}
           </div>

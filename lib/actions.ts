@@ -27,10 +27,22 @@ import { activeSubscription, companyByOwner, getJob } from "./data";
 import { done, fail, integer, isUniqueViolation, pair, text } from "./http";
 import { findActiveInvitation, hashInvitationToken, INVITATION_TTL_MS } from "./invitations";
 import {
+  removeCompanyListingImage,
   removeCvDocument,
+  removeExamConcoursImage,
   removeManagerExamDocument,
+  removeMemberPhoto,
+  removeOnlineEmploymentImage,
+  removeOpportunityImage,
+  removeTrainingImage,
+  storeCompanyListingImage,
   storeCvDocument,
+  storeExamConcoursImage,
   storeManagerExamDocument,
+  storeMemberPhoto,
+  storeOnlineEmploymentImage,
+  storeOpportunityImage,
+  storeTrainingImage,
 } from "./uploads";
 import {
   createProfessionalId,
@@ -41,11 +53,18 @@ import {
   requireMember,
 } from "./member";
 import { audit, notify } from "./notify";
-import { APPLICATION_LABELS } from "./constants";
+import {
+  APPLICATION_LABELS,
+  COMMISSION_ROLES,
+  INVITATION_ACTIVE_LIMIT,
+  invitableRoles,
+  isSignupRole,
+} from "./constants";
 import {
   applicationsHref,
   companyHref,
   conversationHref,
+  cvHref,
   favoritesHref,
   messagesHref,
   newJobHref,
@@ -72,7 +91,7 @@ async function refresh(...paths: string[]) {
 }
 
 async function savedProfile(role: string, message: string) {
-  await refresh(profileHref(role), "/profil", spaceHome(role), "/tableau-de-bord", "/candidature");
+  await refresh(profileHref(role), "/profil", spaceHome(role), "/tableau-de-bord", "/candidat");
   done(profileHref(role), message);
 }
 
@@ -100,9 +119,8 @@ export async function completeOnboarding(formData: FormData) {
   const consent = formData.get("consent") === "on";
   if (!firstName || !lastName) fail("/bienvenue", "Indiquez votre nom et vos prénoms.");
   if (!phone) fail("/bienvenue", "Le numéro de téléphone est requis.");
-  if (role === "admin" || !ROLE_VALUES.includes(role as (typeof ROLE_VALUES)[number])) {
-    fail("/bienvenue", "Choisissez un type de compte.");
-  }
+  // Les autres rôles ne sont accessibles que sur invitation.
+  if (!isSignupRole(role)) fail("/bienvenue", "Choisissez un type de compte.");
   if (!consent) fail("/bienvenue", "Le consentement est nécessaire pour créer le compte.");
 
   const userEmail = user?.primaryEmailAddress?.emailAddress?.trim().toLowerCase();
@@ -130,6 +148,9 @@ export async function completeOnboarding(formData: FormData) {
   }
 
   const resolvedEmail = email || userEmail || null;
+  // Le tout premier compte (ou une adresse administrateur déclarée) amorce la plateforme :
+  // il est validé d'office et dirigé vers /admin. Les autres attendent la validation de l'administrateur.
+  const bootstrapAdmin = total === 0 || isAdminEmail(resolvedEmail);
   let professionalId = createProfessionalId(countryCode);
   let referralCode = createReferralCode();
   for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -137,8 +158,9 @@ export async function completeOnboarding(formData: FormData) {
       await db.member.create({
         data: {
           clerkUserId: userId,
-          role: role as AccountRole,
-          isAdmin: total === 0 || isAdminEmail(resolvedEmail),
+          role: bootstrapAdmin ? "admin" : role,
+          isAdmin: bootstrapAdmin,
+          approvalStatus: bootstrapAdmin ? "approved" : "pending",
           firstName,
           lastName,
           phone,
@@ -167,7 +189,7 @@ export async function completeOnboarding(formData: FormData) {
       referralCode = createReferralCode();
     }
   }
-  redirect(spaceHome(role));
+  redirect(bootstrapAdmin ? spaceHome("admin") : "/validation-compte");
 }
 
 export async function completeInvitedOnboarding(formData: FormData) {
@@ -274,15 +296,26 @@ export async function completeInvitedOnboarding(formData: FormData) {
   redirect("/validation-compte");
 }
 
-export async function createAdminInvitation(formData: FormData) {
-  const admin = await requireAdmin();
+/**
+ * Invitation à rejoindre un rôle. Réservé à l'administrateur, au manager et aux candidats,
+ * chacun dans la limite des rôles qu'il peut inviter. Le compte créé reste soumis
+ * à la validation de l'administrateur.
+ */
+export async function createInvitation(formData: FormData) {
+  const inviter = await requireMember();
+  const allowedRoles = invitableRoles(inviter);
+  if (allowedRoles.length === 0) {
+    return { error: "Votre compte ne permet pas d’envoyer des invitations.", path: null };
+  }
+  const isAdminInviter = inviter.isAdmin || inviter.role === "admin";
   const email = text(formData, "email", 120).toLowerCase();
   const role = text(formData, "role", 40);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Indiquez une adresse e-mail valide.", path: null };
   }
-  if (!ROLE_VALUES.includes(role as (typeof ROLE_VALUES)[number])) {
-    return { error: "Sélectionnez un rôle valide.", path: null };
+  const invitedRole = allowedRoles.find((value) => value === role);
+  if (!invitedRole || !ROLE_VALUES.includes(invitedRole)) {
+    return { error: "Vous ne pouvez pas inviter ce rôle.", path: null };
   }
 
   const existingMember = await db.member.findFirst({
@@ -291,8 +324,23 @@ export async function createAdminInvitation(formData: FormData) {
   });
   if (existingMember) return { error: "Un compte utilise déjà cette adresse e-mail.", path: null };
 
-  const token = randomBytes(32).toString("hex");
   const now = new Date();
+  if (!isAdminInviter) {
+    const active = { acceptedAt: null, revokedAt: null, expiresAt: { gt: now } };
+    const [mine, others] = await Promise.all([
+      db.memberInvitation.count({ where: { createdById: inviter.id, ...active } }),
+      db.memberInvitation.count({ where: { email, createdById: { not: inviter.id }, ...active } }),
+    ]);
+    if (others > 0) return { error: "Cette adresse a déjà reçu une invitation.", path: null };
+    if (mine >= INVITATION_ACTIVE_LIMIT) {
+      return {
+        error: `Vous avez déjà ${INVITATION_ACTIVE_LIMIT} invitations en cours. Attendez leur acceptation ou leur expiration.`,
+        path: null,
+      };
+    }
+  }
+
+  const token = randomBytes(32).toString("hex");
   const invitation = await db.$transaction(async (tx) => {
     await tx.memberInvitation.updateMany({
       where: { email, acceptedAt: null, revokedAt: null },
@@ -301,16 +349,16 @@ export async function createAdminInvitation(formData: FormData) {
     return tx.memberInvitation.create({
       data: {
         email,
-        role: role as AccountRole,
+        role: invitedRole as AccountRole,
         tokenHash: hashInvitationToken(token),
-        createdById: admin.id,
+        createdById: inviter.id,
         expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
       },
     });
   });
 
-  await audit(admin.id, "member_invitation_created", "member_invitation", invitation.id);
-  await refresh("/admin/utilisateurs");
+  await audit(inviter.id, "member_invitation_created", "member_invitation", invitation.id);
+  await refresh("/admin/utilisateurs", "/manager/invitations", "/candidat/invitations");
   return { error: null, path: `/sign-up?invitation=${token}` };
 }
 
@@ -331,9 +379,117 @@ export async function updateProfile(formData: FormData) {
       jobType: text(formData, "jobType", 40),
       headline: text(formData, "headline", 140),
       bio: text(formData, "bio", 2000),
+      // Le contenu publié a changé : un manager doit le valider à nouveau.
+      cvValidatedAt: null,
     },
   });
   await savedProfile(member.role, "Profil enregistré.");
+}
+
+export async function updateProfilePhoto(formData: FormData) {
+  const member = await requireMember();
+  const where = profileHref(member.role);
+  const uploaded = await storeMemberPhoto(member.id, formData.get("photo"));
+  if ("error" in uploaded && uploaded.error) fail(where, uploaded.error);
+  if (!uploaded.url) fail(where, "Choisissez une photo.");
+  await db.member.update({ where: { id: member.id }, data: { photoUrl: uploaded.url, cvValidatedAt: null } });
+  await removeMemberPhoto(member.id, member.photoUrl);
+  await refresh("/");
+  await savedProfile(member.role, "Photo enregistrée.");
+}
+
+export async function removeProfilePhoto() {
+  const member = await requireMember();
+  await db.member.update({ where: { id: member.id }, data: { photoUrl: null, cvValidatedAt: null } });
+  await removeMemberPhoto(member.id, member.photoUrl);
+  await refresh("/");
+  await savedProfile(member.role, "Photo retirée.");
+}
+
+/**
+ * « Enregistrer mon CV » : le CV du candidat, tel que son profil le décrit, est enregistré
+ * comme nouveau CV et envoyé aux managers pour validation.
+ */
+export async function saveMyCv() {
+  const member = await requireMember();
+  const where = cvHref(member.role);
+  if (member.role !== "candidat") fail(where, "Seuls les candidats peuvent enregistrer un CV.");
+
+  const [skills, educations, experiences] = await Promise.all([
+    db.skill.count({ where: { memberId: member.id } }),
+    db.education.count({ where: { memberId: member.id } }),
+    db.experience.count({ where: { memberId: member.id } }),
+  ]);
+  if (!member.headline && !member.bio && skills + educations + experiences === 0) {
+    fail(where, "Complétez votre profil (présentation, expériences, formations ou compétences) avant d’enregistrer votre CV.");
+  }
+
+  const now = new Date();
+  await db.member.update({
+    where: { id: member.id },
+    // Nouveau CV : il doit être validé à nouveau par un manager.
+    data: { cvGeneratedAt: now, cvValidatedAt: null },
+    select: { id: true },
+  });
+  await audit(member.id, "talent_cv_saved", "member", member.id);
+  await refresh(where, profileHref(member.role), "/manager/talent", "/");
+  done(where, "Votre CV a été enregistré. L'équipe NOÉ va le valider.");
+}
+
+async function talentReviewer() {
+  const member = await requireMember();
+  if (member.role !== "manager" || member.approvalStatus !== "approved") {
+    return { error: "Cette action est réservée aux managers approuvés." } as const;
+  }
+  return { member } as const;
+}
+
+export async function validateTalentCv(talentId: string) {
+  const reviewer = await talentReviewer();
+  if ("error" in reviewer) return { error: reviewer.error };
+  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(talentId)) {
+    return { error: "Ce profil est invalide." };
+  }
+  const talent = await db.member.findFirst({
+    where: {
+      id: talentId,
+      role: "candidat",
+      deletionRequestedAt: null,
+      OR: [{ cvGeneratedAt: { not: null } }, { shareWithRecruiters: true }, { cvPublic: true }],
+    },
+    select: { id: true, shareWithRecruiters: true, cvPublic: true },
+  });
+  if (!talent) return { error: "Ce CV n’a pas été généré ou n’existe plus." };
+
+  await db.member.update({ where: { id: talent.id }, data: { cvValidatedAt: new Date() }, select: { id: true } });
+  await audit(reviewer.member.id, "talent_cv_validated", "member", talentId);
+  // L'accueil n'affiche un CV que si le candidat a autorisé son partage.
+  const shared = talent.shareWithRecruiters || talent.cvPublic;
+  await notify(
+    talentId,
+    "CV validé",
+    shared
+      ? "Votre CV a été validé : il est visible sur la page d’accueil de NOÉ."
+      : "Votre CV a été validé par un manager. Autorisez le partage de votre profil dans vos paramètres pour qu’il apparaisse sur la page d’accueil.",
+    shared ? "/" : "/candidat",
+  );
+  await refresh("/manager/talent", "/");
+  return { success: true };
+}
+
+export async function unvalidateTalentCv(talentId: string) {
+  const reviewer = await talentReviewer();
+  if ("error" in reviewer) return { error: reviewer.error };
+  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(talentId)) {
+    return { error: "Ce profil est invalide." };
+  }
+  await db.member.updateMany({
+    where: { id: talentId, role: "candidat" },
+    data: { cvValidatedAt: null },
+  });
+  await audit(reviewer.member.id, "talent_cv_unvalidated", "member", talentId);
+  await refresh("/manager/talent", "/");
+  return { success: true };
 }
 
 export async function addSkill(formData: FormData) {
@@ -502,6 +658,29 @@ export async function toggleFavorite(formData: FormData) {
   redirect(`/emplois/${jobId}`);
 }
 
+export async function saveJobAlert(formData: FormData) {
+  const member = await requireMember();
+  const keyword = text(formData, "keyword", 80);
+  const city = text(formData, "city", 80);
+  const contractType = text(formData, "contractType", 40);
+  if (!keyword && !city && !contractType) {
+    fail("/emplois#alertes", "Indiquez un métier, une ville ou un type de contrat.");
+  }
+  await db.jobAlert.create({
+    data: { memberId: member.id, keyword, city, contractType },
+  });
+  await refresh("/emplois");
+  done("/emplois#alertes", "Alerte enregistrée. Vous serez prévenu des offres correspondantes.");
+}
+
+export async function deleteJobAlert(formData: FormData) {
+  const member = await requireMember();
+  const alertId = text(formData, "alertId", 40);
+  await db.jobAlert.deleteMany({ where: { id: alertId, memberId: member.id } });
+  await refresh("/emplois");
+  done("/emplois#alertes", "Alerte retirée.");
+}
+
 export async function applyToJob(formData: FormData) {
   const member = await requireMember();
   const jobId = text(formData, "jobId", 40);
@@ -557,7 +736,7 @@ export async function saveCompany(formData: FormData) {
     email: text(formData, "email", 120),
     representative: text(formData, "representative", 120),
     description: text(formData, "description", 3000),
-    kind: member.role === "universite" ? "universite" : member.role === "recruteur" ? "cabinet" : "entreprise",
+    kind: member.role === "centre_formation" ? "universite" : "entreprise",
   };
   const current = await companyByOwner(member.id);
   let companyId = current?.id;
@@ -626,6 +805,28 @@ export async function publishJob(formData: FormData) {
     });
   }
   await audit(member.id, "job_published", "job", created.id);
+  const alerts = await db.jobAlert.findMany({
+    where: { memberId: { not: member.id } },
+    select: { memberId: true, keyword: true, city: true, contractType: true },
+  });
+  const haystack = `${created.title} ${created.description} ${created.requiredSkills ?? ""} ${created.sector ?? ""}`.toLowerCase();
+  const notified = new Set<string>();
+  for (const alert of alerts) {
+    if (notified.has(alert.memberId)) continue;
+    const keyword = alert.keyword.trim().toLowerCase();
+    const city = alert.city.trim().toLowerCase();
+    const contract = alert.contractType.trim().toLowerCase();
+    if (keyword && !haystack.includes(keyword)) continue;
+    if (city && (created.city ?? "").toLowerCase() !== city) continue;
+    if (contract && created.contractType.toLowerCase() !== contract) continue;
+    notified.add(alert.memberId);
+    await notify(
+      alert.memberId,
+      "Alerte emploi",
+      `Une offre correspond à votre alerte : « ${created.title} ».`,
+      `/emplois/${created.id}`,
+    );
+  }
   await refresh("/emplois", companyHref(member.role), "/entreprise");
   done(companyHref(member.role), "Offre publiée.");
 }
@@ -810,8 +1011,8 @@ export async function requestPlan(formData: FormData) {
 
 export async function requestPayout() {
   const member = await requireMember();
-  if (member.role !== "ambassadeur" && !member.isAdmin) {
-    fail(referralHref(member.role), "Les reversements concernent les ambassadeurs NOÉ.");
+  if (!COMMISSION_ROLES.includes(member.role) && !member.isAdmin) {
+    fail(referralHref(member.role), "Les reversements de commissions ne sont pas ouverts pour le moment.");
   }
   const open = await db.commission.findMany({
     where: { ambassadorId: member.id, status: "validee", payoutId: null },
@@ -867,6 +1068,9 @@ export async function createManagerOpportunity(formData: FormData) {
     return { error: "La fin de validité doit être postérieure au début." };
   }
 
+  const image = await storeOpportunityImage(member.id, formData.get("image"));
+  if ("error" in image) return { error: image.error };
+
   let registrationLink: string | null = null;
   if (rawRegistrationLink) {
     try {
@@ -890,6 +1094,7 @@ export async function createManagerOpportunity(formData: FormData) {
       registrationLink,
       contact: contact || null,
       contactPeople: contactPeople || null,
+      imageUrl: image.url,
       createdById: member.id,
     },
   });
@@ -920,6 +1125,9 @@ export async function createManagerTraining(formData: FormData) {
     return { error: "La fin de validité doit être postérieure au début." };
   }
 
+  const image = await storeTrainingImage(member.id, formData.get("image"));
+  if ("error" in image) return { error: image.error };
+
   let registrationLink: string | null = null;
   if (rawRegistrationLink) {
     try {
@@ -945,6 +1153,7 @@ export async function createManagerTraining(formData: FormData) {
       registrationLink,
       contact: contact || null,
       contactPeople: contactPeople || null,
+      imageUrl: image.url,
     },
   });
   await refresh("/manager/formation");
@@ -1000,29 +1209,31 @@ export async function createManagerEmploymentPost(formData: FormData) {
 
 export async function validateEmploymentPost(postId: string) {
   const member = await requireMember();
-  const isAdmin = member.isAdmin || member.role === "admin";
-  if (member.role !== "manager" && !isAdmin) {
-    return { error: "Cette action est réservée aux managers et administrateurs." };
+  if (member.role !== "manager") {
+    return { error: "Seul le manager qui a créé cette offre peut la valider." };
   }
   if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(postId)) {
     return { error: "Cette offre est invalide." };
   }
 
   const result = await db.managerEmploymentPost.updateMany({
-    where: { id: postId, validatedAt: null },
+    where: { id: postId, managerId: member.id, validatedAt: null },
     data: { validatedAt: new Date() },
   });
   if (result.count === 0) {
     const existing = await db.managerEmploymentPost.findUnique({
       where: { id: postId },
-      select: { id: true },
+      select: { managerId: true },
     });
     if (!existing) return { error: "Cette offre n’existe plus." };
+    if (existing.managerId !== member.id) {
+      return { error: "Seul le manager qui a créé cette offre peut la valider." };
+    }
   } else {
     await audit(member.id, "employment_post_validated", "manager_employment_post", postId);
   }
 
-  await refresh("/manager/emplois-stages", "/admin/offres");
+  await refresh("/manager/emplois-stages", "/admin/offres", "/emplois-et-stages", "/");
   return { success: true };
 }
 
@@ -1071,16 +1282,25 @@ export async function createManagerOnlineEmploymentPost(formData: FormData) {
     }
   }
 
-  await db.managerOnlineEmploymentPost.create({
-    data: {
-      managerId: member.id,
-      title,
-      description,
-      companyName,
-      registrationLink,
-      contact: contact || null,
-    },
-  });
+  const image = await storeOnlineEmploymentImage(member.id, formData.get("image"));
+  if ("error" in image) return { error: image.error };
+
+  try {
+    await db.managerOnlineEmploymentPost.create({
+      data: {
+        managerId: member.id,
+        title,
+        description,
+        companyName,
+        registrationLink,
+        contact: contact || null,
+        imageUrl: image.url,
+      },
+    });
+  } catch (error) {
+    if (image.url) await removeOnlineEmploymentImage(member.id, image.url);
+    throw error;
+  }
   await refresh("/manager/emploi-ligne");
   return { success: true };
 }
@@ -1119,8 +1339,13 @@ export async function deleteManagerOnlineEmploymentPost(postId: string) {
     return { error: "Cet emploi en ligne est invalide." };
   }
 
+  const existing = await db.managerOnlineEmploymentPost.findUnique({
+    where: { id: postId },
+    select: { managerId: true, imageUrl: true },
+  });
   const result = await db.managerOnlineEmploymentPost.deleteMany({ where: { id: postId } });
   if (result.count === 0) return { error: "Cet emploi en ligne n’existe plus." };
+  await removeOnlineEmploymentImage(existing?.managerId ?? "", existing?.imageUrl ?? null);
 
   await refresh("/manager/emploi-ligne", "/emploi-en-ligne", "/");
   return { success: true };
@@ -1156,17 +1381,26 @@ export async function createManagerCompanyListing(formData: FormData) {
     }
   }
 
-  await db.managerCompanyListing.create({
-    data: {
-      managerId: member.id,
-      title,
-      description,
-      companyName,
-      location,
-      website,
-      contact: contact || null,
-    },
-  });
+  const image = await storeCompanyListingImage(member.id, formData.get("image"));
+  if ("error" in image) return { error: image.error };
+
+  try {
+    await db.managerCompanyListing.create({
+      data: {
+        managerId: member.id,
+        title,
+        description,
+        companyName,
+        location,
+        website,
+        contact: contact || null,
+        imageUrl: image.url,
+      },
+    });
+  } catch (error) {
+    if (image.url) await removeCompanyListingImage(member.id, image.url);
+    throw error;
+  }
   await refresh("/manager/entreprises");
   return { success: true };
 }
@@ -1205,8 +1439,13 @@ export async function deleteManagerCompanyListing(listingId: string) {
     return { error: "Cette entreprise est invalide." };
   }
 
+  const existing = await db.managerCompanyListing.findUnique({
+    where: { id: listingId },
+    select: { managerId: true, imageUrl: true },
+  });
   const result = await db.managerCompanyListing.deleteMany({ where: { id: listingId } });
   if (result.count === 0) return { error: "Cette entreprise n’existe plus." };
+  await removeCompanyListingImage(existing?.managerId ?? "", existing?.imageUrl ?? null);
 
   await refresh("/manager/entreprises", "/entreprises", "/");
   return { success: true };
@@ -1246,8 +1485,13 @@ export async function deleteManagerOpportunity(opportunityId: string) {
     return { error: "Cette opportunité est invalide." };
   }
 
+  const existing = await db.opportunity.findUnique({
+    where: { id: opportunityId },
+    select: { imageUrl: true },
+  });
   const result = await db.opportunity.deleteMany({ where: { id: opportunityId } });
   if (result.count === 0) return { error: "Cette opportunité n’existe plus." };
+  await removeOpportunityImage(member.id, existing?.imageUrl ?? null);
 
   await refresh("/manager/opportunites");
   return { success: true };
@@ -1263,18 +1507,21 @@ export async function validateManagerTraining(trainingId: string) {
   }
 
   const result = await db.managerTraining.updateMany({
-    where: { id: trainingId, validatedAt: null },
+    where: { id: trainingId, managerId: member.id, validatedAt: null },
     data: { validatedAt: new Date() },
   });
   if (result.count === 0) {
     const existing = await db.managerTraining.findUnique({
       where: { id: trainingId },
-      select: { id: true },
+      select: { managerId: true },
     });
     if (!existing) return { error: "Cette formation n’existe plus." };
+    if (existing.managerId !== member.id) {
+      return { error: "Seul le manager qui a créé cette formation peut la valider." };
+    }
   }
 
-  await refresh("/manager/formation");
+  await refresh("/manager/formation", "/formations", "/");
   return { success: true };
 }
 
@@ -1287,10 +1534,15 @@ export async function deleteManagerTraining(trainingId: string) {
     return { error: "Cette formation est invalide." };
   }
 
+  const existing = await db.managerTraining.findUnique({
+    where: { id: trainingId },
+    select: { imageUrl: true, managerId: true },
+  });
   const result = await db.managerTraining.deleteMany({ where: { id: trainingId } });
   if (result.count === 0) return { error: "Cette formation n’existe plus." };
+  await removeTrainingImage(existing?.managerId ?? "", existing?.imageUrl ?? null);
 
-  await refresh("/manager/formation");
+  await refresh("/manager/formation", "/formations", "/");
   return { success: true };
 }
 
@@ -1318,8 +1570,14 @@ export async function createManagerExamConcours(formData: FormData) {
     return { error: "La fin de validité doit être postérieure au début." };
   }
 
+  const image = await storeExamConcoursImage(member.id, formData.get("image"));
+  if ("error" in image) return { error: image.error };
+
   const document = await storeManagerExamDocument(member.id, formData.get("document"));
-  if ("error" in document) return { error: document.error };
+  if ("error" in document) {
+    if (image.url) await removeExamConcoursImage(member.id, image.url);
+    return { error: document.error };
+  }
 
   try {
     await db.managerExamConcours.create({
@@ -1333,10 +1591,12 @@ export async function createManagerExamConcours(formData: FormData) {
         ministry: ministry || null,
         documentUrl: document.url,
         documentName: document.name,
+        imageUrl: image.url,
       },
     });
   } catch (error) {
     if (document.url) await removeManagerExamDocument(member.id, document.url);
+    if (image.url) await removeExamConcoursImage(member.id, image.url);
     throw error;
   }
 
@@ -1380,13 +1640,14 @@ export async function deleteManagerExamConcours(examId: string) {
 
   const existing = await db.managerExamConcours.findUnique({
     where: { id: examId },
-    select: { managerId: true, documentUrl: true },
+    select: { managerId: true, documentUrl: true, imageUrl: true },
   });
   if (!existing) return { error: "Cet examen ou concours n’existe plus." };
 
   const result = await db.managerExamConcours.deleteMany({ where: { id: examId } });
   if (result.count === 0) return { error: "Cet examen ou concours n’existe plus." };
   await removeManagerExamDocument(existing.managerId, existing.documentUrl);
+  await removeExamConcoursImage(existing.managerId, existing.imageUrl);
 
   await refresh("/manager/examen-concours", "/concours-examens", "/");
   return { success: true };
@@ -1445,17 +1706,22 @@ export async function setMemberFlags(formData: FormData) {
   if (!ROLE_VALUES.includes(role as (typeof ROLE_VALUES)[number])) {
     fail("/admin/utilisateurs", "Rôle invalide.");
   }
-  await db.member.updateMany({
-    where: { id: memberId },
-    data: {
-      isAdmin: formData.get("isAdmin") === "on",
-      verification: VERIFICATION.includes(verification as (typeof VERIFICATION)[number])
-        ? (verification as VerificationStatus)
-        : "en_attente",
-      role: role as AccountRole,
-    },
-  });
-  await audit(admin.id, "member_updated", "member", memberId);
+  try {
+    await db.member.updateMany({
+      where: { id: memberId },
+      data: {
+        isAdmin: formData.get("isAdmin") === "on",
+        verification: VERIFICATION.includes(verification as (typeof VERIFICATION)[number])
+          ? (verification as VerificationStatus)
+          : "en_attente",
+        role: role as AccountRole,
+      },
+    });
+    await audit(admin.id, "member_updated", "member", memberId);
+  } catch (error) {
+    console.error("Mise à jour du membre impossible.", error instanceof Error ? error.message : error);
+    fail("/admin/utilisateurs", "Le compte n'a pas pu être mis à jour. Réessayez.");
+  }
   await refresh("/admin/utilisateurs");
   done("/admin/utilisateurs", "Membre mis à jour.");
 }
@@ -1596,7 +1862,7 @@ async function settlePayment(paymentId: string) {
   }
   if (payer?.referredById && payment.amount > 0) {
     const sponsor = await db.member.findUnique({ where: { id: payer.referredById } });
-    if (sponsor?.role === "ambassadeur") {
+    if (sponsor && COMMISSION_ROLES.includes(sponsor.role)) {
       const setting = await db.setting.findUnique({ where: { key: "commission_rate_percent" } });
       const rate = Number(setting?.value ?? 10);
       const amount = Math.round((payment.amount * rate) / 100);

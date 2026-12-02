@@ -57,6 +57,9 @@ export function SiteHeader({
     ["/entreprises", fr ? "Entreprises" : "Companies"],
     ["/formations", fr ? "Formations" : "Trainings"],
     ["/emploi-en-ligne", fr ? "Emplois en ligne" : "Online Jobs"],
+    ["/talents", fr ? "Talents" : "Talents"],
+    ["/manager/projets", fr ? "Projets" : "Projects"],
+    ["/marches", fr ? "Marchés" : "Markets"],
   ];
   const solid = !overlay || scrolled || open;
 
@@ -90,7 +93,7 @@ export function SiteHeader({
           <Logo size={40} />
           <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] sm:text-sm">NOÉ WORK BANK</span>
         </Link>
-        <nav className="header-links" aria-label={fr ? "Navigation" : "Navigation"}>
+        <nav className="header-links" aria-label="Navigation">
           {links.map(([href, label]) => (
             <Link key={href} className="nav-link" href={href}>
               {label}
@@ -177,6 +180,9 @@ export function SiteFooter({ locale }: { locale: "fr" | "en" }) {
           <Link href="/emplois-et-stages">{fr ? "Trouver un emploi" : "Find a job"}</Link>
           <Link href="/entreprises">{fr ? "Espace entreprises" : "For companies"}</Link>
           <Link href="/formations">{fr ? "Formations" : "Trainings"}</Link>
+          <Link href="/marches">{fr ? "Marchés" : "Markets"}</Link>
+          <Link href="/invest">Invest</Link>
+          <Link href="/intelligence">Intelligence</Link>
           <Link href="/langue">{fr ? "Langue" : "Language"}</Link>
         </div>
         <p className="text-sm leading-6 text-white/70">

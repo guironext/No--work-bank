@@ -1,6 +1,7 @@
 import { SubmitButton } from "@/components/submit";
 import { Flash, PageTitle } from "@/components/ui";
 import { requestPayout } from "@/lib/actions";
+import { COMMISSION_ROLES } from "@/lib/constants";
 import { listCommissions, listPayouts, listReferrals } from "@/lib/data";
 import { formatDate, formatMoney, fullName } from "@/lib/format";
 import { one } from "@/lib/http";
@@ -29,7 +30,7 @@ export default async function ReferralPage(props: {
     <div className="grid gap-5">
       <PageTitle
         title="Parrainage"
-        text="Partagez votre code. Les commissions sont calculées lorsque l'administration confirme un paiement apporté par un ambassadeur."
+        text="Partagez votre code. Les commissions sont calculées lorsque l'administration confirme un paiement apporté par un parrain éligible."
       />
       <Flash error={one(sp.erreur)} ok={one(sp.ok)} />
       <article className="card p-5">
@@ -43,7 +44,7 @@ export default async function ReferralPage(props: {
         ))}
         {referrals.length === 0 ? <p className="text-sm text-ink/65">Aucun filleul pour le moment.</p> : null}
       </section>
-      {member.role === "ambassadeur" || member.isAdmin ? (
+      {COMMISSION_ROLES.includes(member.role) || member.isAdmin ? (
         <section className="grid gap-3">
           <h2 className="font-bold text-navy">Commissions</h2>
           {commissionRows.map((item) => (
@@ -55,7 +56,7 @@ export default async function ReferralPage(props: {
           ))}
         </section>
       ) : (
-        <p className="text-sm text-ink/70">Le suivi des commissions est ouvert au profil Ambassadeur NOÉ.</p>
+        <p className="text-sm text-ink/70">Le suivi des commissions n&apos;est pas ouvert pour le moment.</p>
       )}
     </div>
   );

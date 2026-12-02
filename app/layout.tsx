@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   },
   description:
     "La banque de la connaissance et des opportunités. Connecter les compétences, accélérer l'emploi et développer les entreprises.",
-  icons: { icon: "/brand/logo.jpg" },
+  icons: { icon: "/brand/logo.jpg", apple: "/brand/logo.jpg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

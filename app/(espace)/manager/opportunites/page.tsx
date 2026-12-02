@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ManagerOpportunityDialog } from "@/components/manager-opportunity-dialog";
 import { ManagerOpportunityActions } from "@/components/manager-opportunity-actions";
 import { Empty } from "@/components/ui";
@@ -75,6 +76,16 @@ export default async function OpportunitiesPage() {
                   <span aria-hidden="true" className="text-ink/40">→</span>
                   <time dateTime={opportunity.validUntil.toISOString().slice(0, 10)}>{formatDate(opportunity.validUntil)}</time>
                 </div>
+
+                {opportunity.imageUrl ? (
+                  <Image
+                    src={opportunity.imageUrl}
+                    alt=""
+                    width={1200}
+                    height={675}
+                    className="mt-4 aspect-[16/9] w-full rounded-2xl object-cover"
+                  />
+                ) : null}
 
                 <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-ink/75">
                   {opportunity.description}

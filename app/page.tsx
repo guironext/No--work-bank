@@ -7,34 +7,57 @@ import {
   listValidatedManagerExamConcours,
   listValidatedManagerEmploymentPosts,
   listValidatedManagerOnlineEmploymentPosts,
+  listPublicTalentCards,
   listValidatedManagerCompanyListings,
   listValidatedManagerTrainings,
   listValidatedOpportunities,
 } from "@/lib/data";
 import { getLocale } from "@/lib/locale";
+import { intelligenceHighlights } from "@/lib/intelligence";
+import { listLatestProjects } from "@/lib/invest";
+import { listLatestOpenMarkets } from "@/lib/markets";
 import { getMember } from "@/lib/member";
 
 export const instant = false;
 
+async function loadOrEmpty<T>(label: string, query: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await query();
+  } catch (error) {
+    console.error(
+      `Accueil : ${label} ignoré.`,
+      error instanceof Error ? error.message : error,
+    );
+    return [];
+  }
+}
+
 async function LocalizedHome() {
   const locale = await getLocale();
-  let rows: Awaited<ReturnType<typeof listJobs>> = [];
-  try {
-    rows = (await listJobs()).slice(0, 3);
-  } catch {
-    rows = [];
-  }
-  const [opportunities, managerEmploymentPosts, managerTrainings, managerExamConcours, onlineEmploymentPosts, companyListings, member] = await Promise.all([
-    listValidatedOpportunities(),
-    listValidatedManagerEmploymentPosts(),
-    listValidatedManagerTrainings(),
-    listValidatedManagerExamConcours(),
-    listValidatedManagerOnlineEmploymentPosts(),
-    listValidatedManagerCompanyListings(),
-    getMember(),
-  ]);
+  const [rows, opportunities, managerEmploymentPosts, managerTrainings, managerExamConcours, onlineEmploymentPosts, companyListings, talents, markets, investProjects, intelligence, member] =
+    await Promise.all([
+      loadOrEmpty("offres", listJobs),
+      loadOrEmpty("opportunités", listValidatedOpportunities),
+      loadOrEmpty("emplois et stages", listValidatedManagerEmploymentPosts),
+      loadOrEmpty("formations", listValidatedManagerTrainings),
+      loadOrEmpty("concours", listValidatedManagerExamConcours),
+      loadOrEmpty("emplois en ligne", listValidatedManagerOnlineEmploymentPosts),
+      loadOrEmpty("entreprises", listValidatedManagerCompanyListings),
+      loadOrEmpty("talents", listPublicTalentCards),
+      loadOrEmpty("marchés", listLatestOpenMarkets),
+      loadOrEmpty("projets à financer", listLatestProjects),
+      loadOrEmpty("intelligence", intelligenceHighlights),
+      getMember().catch((error: unknown) => {
+        console.error(
+          "Accueil : profil ignoré.",
+          error instanceof Error ? error.message : error,
+        );
+        return null;
+      }),
+    ]);
+  const recentJobs = rows.slice(0, 3);
   const preview =
-    rows.length > 0 ? (
+    recentJobs.length > 0 ? (
       <section className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -48,7 +71,7 @@ async function LocalizedHome() {
           </Link>
         </div>
         <div className="grid gap-4 md:grid-cols-3">
-          {rows.map((row) => (
+          {recentJobs.map((row) => (
             <JobCard key={row.job.id} job={row.job} company={row.company} />
           ))}
         </div>
@@ -59,12 +82,17 @@ async function LocalizedHome() {
       locale={locale}
       jobs={preview}
       opportunities={opportunities}
-      employmentPosts={managerEmploymentPosts.slice(0, 3)}
-      formations={managerTrainings.slice(0, 3)}
-      examsConcours={managerExamConcours.slice(0, 3)}
-      onlineEmploymentPosts={onlineEmploymentPosts.slice(0, 3)}
-      companyListings={companyListings.slice(0, 3)}
+      employmentPosts={managerEmploymentPosts}
+      formations={managerTrainings}
+      examsConcours={managerExamConcours}
+      onlineEmploymentPosts={onlineEmploymentPosts}
+      companyListings={companyListings}
+      talents={talents}
+      markets={markets}
+      investProjects={investProjects}
+      intelligence={intelligence}
       managerControls={member?.role === "manager" && member.approvalStatus === "approved"}
+      canViewTalentCv={Boolean(member?.role) && member?.role !== "candidat"}
     />
   );
 }

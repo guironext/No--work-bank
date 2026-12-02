@@ -7,6 +7,7 @@ export function ManagerExamConcoursDialog() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [imageName, setImageName] = useState("");
   const [pending, startTransition] = useTransition();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -22,6 +23,7 @@ export function ManagerExamConcoursDialog() {
     if (pending) return;
     setOpen(false);
     setError("");
+    setImageName("");
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -36,6 +38,7 @@ export function ManagerExamConcoursDialog() {
         return;
       }
       formRef.current?.reset();
+      setImageName("");
       setOpen(false);
       setSaved(true);
     });
@@ -96,7 +99,7 @@ export function ManagerExamConcoursDialog() {
                 <p className="text-[10px] font-bold tracking-[0.18em] text-green uppercase sm:text-xs">Espace Manager · Publication</p>
                 <h2 id="manager-exam-title" className="display mt-1 text-[1.55rem] leading-tight text-navy sm:text-3xl">Ajouter un examen ou concours</h2>
                 <p id="manager-exam-description" className="mt-1.5 text-xs leading-5 text-ink/60 sm:text-sm sm:leading-6">
-                  Complétez les informations principales. Le ministère et le document sont facultatifs.
+                  Complétez les informations principales. L’image, le ministère et le document sont facultatifs.
                 </p>
               </div>
               <button
@@ -124,6 +127,27 @@ export function ManagerExamConcoursDialog() {
                   <label className="field">
                     <span>Titre <strong aria-hidden="true" className="text-red-600">*</strong></span>
                     <input name="title" required maxLength={180} placeholder="Ex. Concours d’entrée à l’ENA" className="min-h-12" />
+                  </label>
+
+                  <label className="grid cursor-pointer gap-2 rounded-2xl border border-dashed border-blue/35 bg-white p-4 transition hover:border-blue hover:bg-blue/5">
+                    <span className="text-sm font-semibold text-navy">
+                      Image d’illustration <em className="ml-1 text-xs font-normal not-italic text-ink/45">facultatif</em>
+                    </span>
+                    <span className="inline-flex min-h-11 w-fit items-center rounded-full bg-navy px-4 text-sm font-semibold text-white">
+                      Choisir une image
+                    </span>
+                    <input
+                      name="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(event) => setImageName(event.currentTarget.files?.[0]?.name ?? "")}
+                    />
+                    <p className="text-xs leading-5 text-ink/55">
+                      {imageName
+                        ? `Image choisie : ${imageName}`
+                        : "JPG, PNG ou WEBP, 6 Mo maximum. L’examen ou le concours peut être enregistré sans image."}
+                    </p>
                   </label>
 
                   <label className="field">

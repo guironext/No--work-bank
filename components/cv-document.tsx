@@ -64,9 +64,18 @@ export function CvDocument({
   return (
     <article className="card overflow-hidden">
       <header className="flex items-center gap-4 bg-navy px-6 py-6 text-white">
-        <span className="no-print">
-          <Logo size={64} />
-        </span>
+        {member.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- impression PDF : balise img native
+          <img
+            src={member.photoUrl}
+            alt={`${member.firstName} ${member.lastName}`}
+            className="size-20 shrink-0 rounded-full border-2 border-white/70 object-cover"
+          />
+        ) : (
+          <span className="no-print">
+            <Logo size={64} />
+          </span>
+        )}
         <div>
           <p className="no-print text-xs font-bold tracking-[0.2em] text-gold">NOÉ WORK BANK</p>
           <h1 className="display text-3xl">

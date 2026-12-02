@@ -5,7 +5,7 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
-import { db } from "./db";
+import { db, withDbRetry } from "./db";
 
 function token(size = 3) {
   return randomBytes(size).toString("hex").toUpperCase();
@@ -23,7 +23,7 @@ export const getMember = cache(async () => {
   await connection();
   const { userId } = await auth();
   if (!userId) return null;
-  const member = await db.member.findUnique({ where: { clerkUserId: userId } });
+  const member = await withDbRetry(() => db.member.findUnique({ where: { clerkUserId: userId } }));
   if (!member) return null;
 
   if (isAdminEmail(member.email) && !member.isAdmin) {

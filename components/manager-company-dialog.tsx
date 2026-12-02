@@ -7,6 +7,7 @@ export function ManagerCompanyDialog() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [imageName, setImageName] = useState("");
   const [pending, startTransition] = useTransition();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -22,6 +23,7 @@ export function ManagerCompanyDialog() {
     if (pending) return;
     setOpen(false);
     setError("");
+    setImageName("");
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -36,6 +38,7 @@ export function ManagerCompanyDialog() {
         return;
       }
       formRef.current?.reset();
+      setImageName("");
       setOpen(false);
       setSaved(true);
     });
@@ -97,7 +100,7 @@ export function ManagerCompanyDialog() {
                   Ajouter une entreprise
                 </h2>
                 <p id="manager-company-description" className="mt-1.5 text-xs leading-5 text-ink/60 sm:text-sm sm:leading-6">
-                  Présentez l’entreprise. Son site web et son contact sont facultatifs.
+                  Présentez l’entreprise. L’image, le site web et le contact sont facultatifs.
                 </p>
               </div>
               <button
@@ -125,6 +128,27 @@ export function ManagerCompanyDialog() {
                   <label className="field">
                     <span>Titre <strong aria-hidden="true" className="text-red-600">*</strong></span>
                     <input name="title" required maxLength={180} placeholder="Ex. Partenaire de recrutement" className="min-h-12" />
+                  </label>
+
+                  <label className="grid cursor-pointer gap-2 rounded-2xl border border-dashed border-blue/35 bg-white p-4 transition hover:border-blue hover:bg-blue/5">
+                    <span className="text-sm font-semibold text-navy">
+                      Image d’illustration <em className="ml-1 text-xs font-normal not-italic text-ink/45">facultatif</em>
+                    </span>
+                    <span className="inline-flex min-h-11 w-fit items-center rounded-full bg-navy px-4 text-sm font-semibold text-white">
+                      Choisir une image
+                    </span>
+                    <input
+                      name="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(event) => setImageName(event.currentTarget.files?.[0]?.name ?? "")}
+                    />
+                    <p className="text-xs leading-5 text-ink/55">
+                      {imageName
+                        ? `Image choisie : ${imageName}`
+                        : "JPG, PNG ou WEBP, 6 Mo maximum. L’entreprise peut être enregistrée sans image."}
+                    </p>
                   </label>
 
                   <label className="field">

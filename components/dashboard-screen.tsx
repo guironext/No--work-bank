@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Flash, PageTitle } from "@/components/ui";
 import { APPLICATION_LABELS, canPostJobs, roleLabel } from "@/lib/constants";
-import { companyByOwner, completion, listApplications, profileBundle, recommendJobs } from "@/lib/data";
+import { companyByOwner, completion, listApplications, profileBundle, profileSteps, recommendJobs } from "@/lib/data";
 import { formatRange } from "@/lib/format";
 import { one } from "@/lib/http";
 import { requireMember } from "@/lib/member";
@@ -15,11 +15,14 @@ export async function DashboardScreen({
   const member = await requireMember();
   const sp = await searchParams;
   const bundle = await profileBundle(member.id);
-  const score = completion(member, {
+  const counts = {
     skills: bundle.skills.length,
     educations: bundle.educations.length,
     experiences: bundle.experiences.length,
-  });
+  };
+  const score = completion(member, counts);
+  const steps = profileSteps(member, counts);
+  const profilePath = cvHref(member.role);
   const applications = await listApplications(member.id);
   const recommendations = await recommendJobs(member);
   const company = canPostJobs(member.role) ? await companyByOwner(member.id) : null;
@@ -63,6 +66,21 @@ export async function DashboardScreen({
             Publier une offre
           </Link>
         ) : null}
+      </section>
+      <section>
+        <h2 className="mb-3 text-xl font-bold text-navy">Parcours du profil</h2>
+        <ol className="grid gap-2 sm:grid-cols-2">
+          {steps.map((step) => (
+            <li key={step.label}>
+              <Link href={`${profilePath}#${step.id}`} className="card flex items-center justify-between gap-3 p-4">
+                <span className="font-semibold text-navy">{step.label}</span>
+                <span className={`text-xs font-bold ${step.ok ? "text-leaf" : "text-[#82570d]"}`}>
+                  {step.ok ? "Renseigné" : "À compléter"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       </section>
       <section>
         <h2 className="mb-3 text-xl font-bold text-navy">Recommandations</h2>

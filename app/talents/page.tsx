@@ -1,37 +1,50 @@
-import Link from "next/link";
 import { PublicFrame } from "@/components/public-frame";
-import { PageTitle } from "@/components/ui";
-import { listTalents } from "@/lib/data";
-import { roleLabel } from "@/lib/constants";
+import { PublicTalentCvCard } from "@/components/public-talent-cv-card";
+import { ReturnButton } from "@/components/return-button";
+import { Empty, PageTitle } from "@/components/ui";
+import { listPublicTalentProfiles } from "@/lib/data";
+import { getMember } from "@/lib/member";
 
 export const instant = false;
 export const metadata = { title: "Talents" };
 
+const labels = {
+  experience: "Expériences",
+  education: "Formations",
+  skills: "Compétences",
+  current: "Aujourd’hui",
+  profile: "Profil professionnel",
+  view: "Voir le CV",
+  noPhoto: "Photo non renseignée",
+};
+
 export default async function TalentsPage() {
-  const rows = await listTalents();
+  const [talents, viewer] = await Promise.all([listPublicTalentProfiles(60), getMember().catch(() => null)]);
+  // Comme sur l'accueil : « Voir le CV » est réservé aux membres connectés qui ne sont pas candidats.
+  const canView = Boolean(viewer?.role) && viewer?.role !== "candidat";
+
   return (
     <PublicFrame>
+      <div className="mb-4">
+        <ReturnButton fallbackHref="/" label="Retour" />
+      </div>
       <PageTitle
         kicker="NOÉ TALENTS"
         title="Portefeuilles ouverts aux recruteurs"
-        text="Seuls les membres qui ont autorisé la consultation apparaissent ici. Le CV complet reste soumis à cette autorisation ou à une candidature."
+        text="Les CV validés par l’équipe NOÉ, partagés avec l’autorisation des candidats. Le CV complet reste soumis à cette autorisation ou à une candidature."
       />
-      <div className="grid gap-4 md:grid-cols-2">
-        {rows.map((member) => (
-          <Link key={member.id} href={`/talents/${member.id}`} className="card p-5">
-            <p className="text-xs font-bold text-green">{member.professionalId}</p>
-            <h2 className="mt-1 text-lg font-bold text-navy">
-              {member.firstName} {member.lastName}
-            </h2>
-            <p className="text-sm text-ink/70">
-              {roleLabel(member.role)} · {member.domain || "Domaine à préciser"} · {member.city}
-            </p>
-          </Link>
-        ))}
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-sm text-ink/70">Aucun talent n&apos;a encore ouvert son profil.</p>
-      ) : null}
+      {talents.length > 0 ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 sm:gap-6 2xl:grid-cols-3">
+          {talents.map((talent) => (
+            <PublicTalentCvCard key={talent.id} talent={talent} labels={labels} canView={canView} size="large" />
+          ))}
+        </div>
+      ) : (
+        <Empty
+          title="Aucun CV validé pour le moment"
+          text="Les CV apparaissent ici dès qu’un manager les a validés et que le candidat a autorisé leur partage."
+        />
+      )}
     </PublicFrame>
   );
 }

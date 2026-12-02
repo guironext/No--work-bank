@@ -35,7 +35,7 @@ export function EmploymentPostCard({
   ].filter((detail): detail is [string, string] => Boolean(detail[1]));
 
   return (
-    <article className="card flex min-w-0 flex-col overflow-hidden p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg sm:p-6">
+    <article className={`card flex h-full min-w-0 flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-lg ${compact ? "p-4 sm:p-5" : "p-5 sm:p-6"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-green/10 px-2.5 py-1 text-[11px] font-bold text-leaf">
           <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-3.5">
@@ -51,13 +51,13 @@ export function EmploymentPostCard({
         </time>
       </div>
 
-      <Heading className="mt-4 break-words text-xl font-bold leading-snug text-navy">
+      <Heading className={`mt-4 break-words font-bold leading-snug text-navy ${compact ? "line-clamp-2 text-lg sm:text-xl" : "text-xl"}`}>
         {post.title}
       </Heading>
-      <p className="mt-1 break-words text-sm font-semibold text-green">{post.companyName}</p>
+      <p className="mt-1 line-clamp-2 break-words text-sm font-semibold text-green">{post.companyName}</p>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <span className="chip">{post.location}</span>
+        <span className="chip max-w-full break-words">{post.location}</span>
         {!compact ? <span className="chip">{post.level}</span> : null}
       </div>
 
@@ -76,7 +76,7 @@ export function EmploymentPostCard({
         </dl>
       ) : null}
       <div className="mt-auto flex flex-wrap gap-3 pt-5">
-        <Link href={`/emplois-et-stages/${post.id}`} className="btn btn-green min-h-11">
+        <Link href={`/emplois-et-stages/${post.id}`} className={`btn btn-green min-h-11 ${compact ? "w-full justify-center sm:w-auto" : ""}`}>
           Voir plus
         </Link>
         {!compact ? (

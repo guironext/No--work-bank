@@ -11,30 +11,14 @@ export const ROLE_NAV: Record<string, Array<RoleNavLink | RoleNavSection>> = {
     {
       title: "NOÉ Talents",
       links: [
-        { href: "/candidature", label: "Tableau de bord" },
-        { href: "/candidature/profil", label: "CV professionnel" },
-        { href: "/candidature/profil#diplomes", label: "CV et Diplômes" },
+        { href: "/candidat", label: "Tableau de bord" },
+        { href: "/candidat/profil", label: "CV professionnel" },
         { href: "/emplois", label: "Offres d'emploi" },
-        { href: "/candidature/profil#portfolio", label: "Portfolio" },
-        { href: "/candidature/suivi", label: "Suivi des candidatures" },
-
+        { href: "/candidat/profil#portfolio", label: "Portfolio" },
+        { href: "/candidat/suivi", label: "Suivi des candidatures" },
+        { href: "/candidat/invitations", label: "Invitations" },
       ],
     },
-
-  ],
-  professionnel: [
-    { href: "/professionnel", label: "Accueil" },
-    { href: "/professionnel/explorer", label: "Missions" },
-    { href: "/professionnel/suivi", label: "Suivi" },
-    { href: "/professionnel/messages", label: "Messages" },
-    { href: "/professionnel/profil", label: "Profil" },
-  ],
-  entrepreneur: [
-    { href: "/entrepreneur", label: "Accueil" },
-    { href: "/entrepreneur/explorer", label: "Marchés" },
-    { href: "/entrepreneur/publier", label: "Projets" },
-    { href: "/entrepreneur/messages", label: "Partenaires" },
-    { href: "/entrepreneur/profil", label: "Profil" },
   ],
   entreprise: [
     { href: "/entreprise", label: "Accueil" },
@@ -43,26 +27,18 @@ export const ROLE_NAV: Record<string, Array<RoleNavLink | RoleNavSection>> = {
     { href: "/entreprise/messages", label: "Messages" },
     { href: "/entreprise/profil", label: "Profil" },
   ],
-  universite: [
-    { href: "/universite", label: "Accueil" },
-    { href: "/universite/organisation", label: "École" },
-    { href: "/universite/offres/nouvelle", label: "Offres" },
-    { href: "/universite/candidatures", label: "Insertion" },
-    { href: "/universite/profil", label: "Profil" },
+  centre_formation: [
+    { href: "/centre-formation", label: "Accueil" },
+    { href: "/centre-formation/organisation", label: "Centre" },
+    { href: "/centre-formation/offres/nouvelle", label: "Offres" },
+    { href: "/centre-formation/candidatures", label: "Insertion" },
+    { href: "/centre-formation/profil", label: "Profil" },
   ],
-  recruteur: [
-    { href: "/recruteur", label: "Accueil" },
-    { href: "/recruteur/explorer", label: "Recherche" },
-    { href: "/recruteur/candidatures", label: "Présélection" },
-    { href: "/recruteur/messages", label: "Messages" },
-    { href: "/recruteur/profil", label: "Profil" },
-  ],
-  investisseur: [
-    { href: "/investisseur", label: "Accueil" },
-    { href: "/investisseur/explorer", label: "Projets" },
-    { href: "/investisseur/messages", label: "Messages" },
-    { href: "/investisseur/abonnements", label: "Abonnements" },
-    { href: "/investisseur/profil", label: "Profil" },
+  directeur: [
+    { href: "/directeur", label: "Accueil" },
+    { href: "/directeur/explorer", label: "Suivi" },
+    { href: "/directeur/messages", label: "Messages" },
+    { href: "/directeur/profil", label: "Profil" },
   ],
   formateur: [
     { href: "/formateur", label: "Accueil" },
@@ -71,22 +47,40 @@ export const ROLE_NAV: Record<string, Array<RoleNavLink | RoleNavSection>> = {
     { href: "/formateur/messages", label: "Messages" },
     { href: "/formateur/profil", label: "Profil" },
   ],
-  ambassadeur: [
-    { href: "/ambassadeur", label: "Accueil" },
-    { href: "/ambassadeur/parrainage", label: "Parrainage" },
-    { href: "/ambassadeur/explorer", label: "Prospection" },
-    { href: "/ambassadeur/messages", label: "Messages" },
-    { href: "/ambassadeur/profil", label: "Profil" },
-  ],
   manager: [
-    { href: "/manager", label: "Accueil" },
-    { href: "/manager/opportunites", label: "Opportunités" },
-    { href: "/manager/emplois-stages", label: "Emplois & stages" },
-    { href: "/manager/examen-concours", label: "Examens & concours" },
-    { href: "/manager/formation", label: "Formations" },
-    { href: "/manager/emploi-ligne", label: "Emplois en ligne" },
-    { href: "/manager/entreprises", label: "Entreprises qui recrutent" },
-
+    {
+      title: "Pilotage",
+      links: [
+        { href: "/manager", label: "Accueil" },
+        { href: "/manager/intelligence", label: "Intelligence" },
+        { href: "/manager/invitations", label: "Invitations" },
+      ],
+    },
+    {
+      title: "NOÉ Jobs",
+      links: [
+        { href: "/manager/opportunites", label: "Opportunités" },
+        { href: "/manager/emplois-stages", label: "Emplois & stages" },
+        { href: "/manager/emploi-ligne", label: "Emplois en ligne" },
+      ],
+    },
+    {
+      title: "Formation",
+      links: [
+        { href: "/manager/formation", label: "Formations" },
+        { href: "/manager/examen-concours", label: "Examens & concours" },
+      ],
+    },
+    {
+      title: "Réseau",
+      links: [
+        { href: "/manager/entreprises", label: "Entreprises qui recrutent" },
+        { href: "/manager/talent", label: "Talents" },
+        { href: "/manager/projets", label: "Projets" },
+        { href: "/manager/marches", label: "Marchés" },
+        { href: "/manager/invest", label: "Invest" },
+      ],
+    },
   ],
   comptable: [
     { href: "/comptable", label: "Accueil" },

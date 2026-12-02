@@ -19,7 +19,7 @@ export default function SignInPage() {
       </div>
       <div className="grid place-items-center px-4 py-12">
         <Suspense>
-          <SignIn fallbackRedirectUrl="/bienvenue" />
+          <SignIn fallbackRedirectUrl="/admin" forceRedirectUrl="/admin" />
         </Suspense>
       </div>
     </div>

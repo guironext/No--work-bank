@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicFrame } from "@/components/public-frame";
@@ -44,7 +45,13 @@ async function OnlineEmploymentDetails({ params }: OnlineEmploymentPageProps) {
         </header>
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <article className="card min-w-0 p-5 sm:p-7">
+          <article className="card min-w-0 overflow-hidden p-0">
+            {post.imageUrl ? (
+              <div className="relative aspect-[16/9] w-full bg-navy/5">
+                <Image src={post.imageUrl} alt="" fill sizes="(min-width: 1024px) 42rem, 100vw" className="object-cover" priority />
+              </div>
+            ) : null}
+            <div className="p-5 sm:p-7">
             <h2 className="text-lg font-bold text-navy">Description du poste</h2>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-ink/75">{post.description}</p>
 
@@ -54,6 +61,7 @@ async function OnlineEmploymentDetails({ params }: OnlineEmploymentPageProps) {
                 <p className="mt-1 whitespace-pre-line break-words text-sm text-navy">{post.contact}</p>
               </div>
             ) : null}
+            </div>
           </article>
 
           <aside className="card grid content-start gap-3 p-5">

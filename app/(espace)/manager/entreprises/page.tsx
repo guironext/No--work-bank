@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ManagerCompanyActions } from "@/components/manager-company-actions";
 import { ManagerCompanyDialog } from "@/components/manager-company-dialog";
 import { Empty } from "@/components/ui";
@@ -51,9 +52,16 @@ export default async function ManagerCompaniesPage() {
             {companies.map((company) => (
               <article
                 key={company.id}
-                className="card group relative flex h-[26rem] min-w-0 flex-col overflow-hidden p-4 transition-shadow hover:shadow-lg sm:h-[28rem] sm:p-5"
+                className="card group relative flex h-[26rem] min-w-0 flex-col overflow-hidden p-0 transition-shadow hover:shadow-lg sm:h-[30rem]"
               >
-                <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-green via-blue to-gold" />
+                {company.imageUrl ? (
+                  <div className="relative aspect-[16/8] w-full shrink-0 overflow-hidden bg-navy/5">
+                    <Image src={company.imageUrl} alt="" fill sizes="(min-width: 1024px) 32rem, 100vw" className="object-cover" />
+                  </div>
+                ) : (
+                  <div aria-hidden="true" className="h-1 shrink-0 bg-gradient-to-r from-green via-blue to-gold" />
+                )}
+                <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">
                 <div
                   tabIndex={0}
                   aria-label={`Fiche de l’entreprise ${company.companyName}`}
@@ -119,6 +127,7 @@ export default async function ManagerCompaniesPage() {
                   title={company.title}
                   initiallyValidated={company.validatedAt !== null}
                 />
+                </div>
               </article>
             ))}
           </div>

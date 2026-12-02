@@ -165,6 +165,20 @@ model Experience {
   @@schema("workbank")
 }
 
+model JobAlert {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId     String   @map("member_id") @db.Uuid
+  keyword      String   @default("")
+  city         String   @default("")
+  contractType String   @default("") @map("contract_type")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  member       Member   @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "job_alerts_member_id_members_id_fk")
+
+  @@index([memberId], map: "job_alerts_member")
+  @@map("job_alerts")
+  @@schema("workbank")
+}
+
 model Favorite {
   memberId  String   @map("member_id") @db.Uuid
   jobId     String   @map("job_id") @db.Uuid
@@ -243,6 +257,9 @@ model Member {
   availability                                  String?
   jobType                                       String?                       @map("job_type")
   headline                                      String?
+  photoUrl                                      String?                       @map("photo_url")
+  cvValidatedAt                                 DateTime?                     @map("cv_validated_at") @db.Timestamptz(6)
+  cvGeneratedAt                                 DateTime?                     @map("cv_generated_at") @db.Timestamptz(6)
   bio                                           String?
   professionalId                                String                        @unique(map: "members_professional_id") @map("professional_id")
   referralCode                                  String                        @unique(map: "members_referral_code") @map("referral_code")
@@ -281,6 +298,18 @@ model Member {
   managerExamConcours                           ManagerExamConcours[]
   managerOnlineEmploymentPosts                  ManagerOnlineEmploymentPost[]
   managerCompanyListings                        ManagerCompanyListing[]
+  jobAlerts                                     JobAlert[]
+  marketsPublished                              Market[]
+  marketBids                                    MarketBid[]
+  marketProvider                                MarketProvider?
+  marketReviewsGiven                            MarketReview[]                @relation("MarketReviewer")
+  marketReviewsReceived                         MarketReview[]                @relation("MarketProviderReviewed")
+  investProjects                                InvestProject[]
+  investorProfile                               InvestorProfile?
+  investIntrosAsInvestor                        InvestIntro[]                 @relation("InvestIntroInvestor")
+  investIntrosInitiated                         InvestIntro[]                 @relation("InvestIntroInitiator")
+  investMessages                                InvestMessage[]
+  investMeetingsProposed                        InvestMeeting[]
 
   @@index([city], map: "members_city")
   @@index([role], map: "members_role")
@@ -316,6 +345,7 @@ model Opportunity {
   registrationLink String?                  @map("registration_link")
   contact          String?
   contactPeople    String?                  @map("contact_people")
+  imageUrl         String?                  @map("image_url")
   validatedAt      DateTime?                @map("validated_at") @db.Timestamptz(6)
   createdById      String?                  @map("created_by_id") @db.Uuid
   createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -341,6 +371,7 @@ model ManagerTraining {
   registrationLink String?   @map("registration_link")
   contact          String?
   contactPeople    String?   @map("contact_people")
+  imageUrl         String?   @map("image_url")
   validatedAt      DateTime? @map("validated_at") @db.Timestamptz(6)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -363,6 +394,7 @@ model ManagerExamConcours {
   ministry     String?
   documentUrl  String?         @map("document_url")
   documentName String?         @map("document_name")
+  imageUrl     String?         @map("image_url")
   validatedAt  DateTime?       @map("validated_at") @db.Timestamptz(6)
   createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -407,6 +439,7 @@ model ManagerOnlineEmploymentPost {
   companyName      String    @map("company_name")
   registrationLink String?   @map("registration_link")
   contact          String?
+  imageUrl         String?   @map("image_url")
   validatedAt      DateTime? @map("validated_at") @db.Timestamptz(6)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -426,6 +459,7 @@ model ManagerCompanyListing {
   location    String
   website     String?
   contact     String?
+  imageUrl    String?   @map("image_url")
   validatedAt DateTime? @map("validated_at") @db.Timestamptz(6)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -609,14 +643,10 @@ model Ticket {
 
 enum AccountRole {
   candidat
-  professionnel
-  entrepreneur
   entreprise
-  universite
-  recruteur
-  investisseur
+  centre_formation
+  directeur
   formateur
-  ambassadeur
   admin
   manager
   comptable
@@ -725,5 +755,310 @@ enum ManagerExamType {
   examen
   concours
 
+  @@schema("workbank")
+}
+
+model Market {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId      String       @map("owner_id") @db.Uuid
+  kind         MarketKind
+  title        String
+  description  String
+  specs        String?
+  specsUrl     String?      @map("specs_url")
+  sector       String?
+  city         String?
+  countryCode  String       @default("CI") @map("country_code")
+  budget       Int?
+  currency     String       @default("XOF")
+  quantity     String?
+  deadline     DateTime?    @db.Date
+  status       MarketStatus @default(ouvert)
+  hiddenAt     DateTime?    @map("hidden_at") @db.Timestamptz(6)
+  awardedBidId String?      @unique @map("awarded_bid_id") @db.Uuid
+  awardedAt    DateTime?    @map("awarded_at") @db.Timestamptz(6)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner        Member       @relation(fields: [ownerId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "markets_owner_id_members_id_fk")
+  bids         MarketBid[]  @relation("MarketBids")
+
+  @@index([status, createdAt], map: "markets_status_created")
+  @@index([ownerId], map: "markets_owner")
+  @@index([kind], map: "markets_kind")
+  @@map("markets")
+  @@schema("workbank")
+}
+
+model MarketBid {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  marketId    String          @map("market_id") @db.Uuid
+  bidderId    String          @map("bidder_id") @db.Uuid
+  amount      Int?
+  currency    String          @default("XOF")
+  delay       String?
+  message     String
+  documentUrl String?         @map("document_url")
+  status      MarketBidStatus @default(soumise)
+  progress    MarketProgress  @default(en_cours)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  market      Market          @relation("MarketBids", fields: [marketId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "market_bids_market_id_markets_id_fk")
+  bidder      Member          @relation(fields: [bidderId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "market_bids_bidder_id_members_id_fk")
+  review      MarketReview?
+
+  @@unique([marketId, bidderId], map: "market_bids_market_bidder")
+  @@index([bidderId], map: "market_bids_bidder")
+  @@map("market_bids")
+  @@schema("workbank")
+}
+
+model MarketReview {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bidId      String    @unique @map("bid_id") @db.Uuid
+  reviewerId String    @map("reviewer_id") @db.Uuid
+  providerId String    @map("provider_id") @db.Uuid
+  rating     Int
+  comment    String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  bid        MarketBid @relation(fields: [bidId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "market_reviews_bid_id_market_bids_id_fk")
+  reviewer   Member    @relation("MarketReviewer", fields: [reviewerId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "market_reviews_reviewer_id_members_id_fk")
+  provider   Member    @relation("MarketProviderReviewed", fields: [providerId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "market_reviews_provider_id_members_id_fk")
+
+  @@index([providerId], map: "market_reviews_provider")
+  @@map("market_reviews")
+  @@schema("workbank")
+}
+
+model MarketProvider {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId        String   @unique @map("member_id") @db.Uuid
+  name            String
+  isSupplier      Boolean  @default(false) @map("is_supplier")
+  isSubcontractor Boolean  @default(false) @map("is_subcontractor")
+  sector          String?
+  city            String?
+  countryCode     String   @default("CI") @map("country_code")
+  description     String
+  contact         String?
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  member          Member   @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "market_providers_member_id_members_id_fk")
+
+  @@index([sector], map: "market_providers_sector")
+  @@map("market_providers")
+  @@schema("workbank")
+}
+
+enum MarketKind {
+  appel_offres
+  demande_cotation
+  commande
+
+  @@map("market_kind")
+  @@schema("workbank")
+}
+
+enum MarketStatus {
+  ouvert
+  attribue
+  clos
+
+  @@map("market_status")
+  @@schema("workbank")
+}
+
+enum MarketBidStatus {
+  soumise
+  en_etude
+  retenue
+  refusee
+  retiree
+
+  @@map("market_bid_status")
+  @@schema("workbank")
+}
+
+enum MarketProgress {
+  en_cours
+  livre
+  termine
+
+  @@map("market_progress")
+  @@schema("workbank")
+}
+
+model InvestProject {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId        String              @map("owner_id") @db.Uuid
+  title          String
+  summary        String
+  sector         String?
+  city           String?
+  countryCode    String              @default("CI") @map("country_code")
+  stage          InvestStage         @default(idee)
+  needType       InvestNeedType      @default(partenariat) @map("need_type")
+  needAmount     Int?                @map("need_amount")
+  currency       String              @default("XOF")
+  dossier        String?
+  dossierUrl     String?             @map("dossier_url")
+  status         InvestProjectStatus @default(ouvert)
+  acknowledgedAt DateTime            @map("acknowledged_at") @db.Timestamptz(6)
+  validatedAt    DateTime?           @map("validated_at") @db.Timestamptz(6)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  owner          Member              @relation(fields: [ownerId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_projects_owner_id_members_id_fk")
+  intros         InvestIntro[]
+
+  @@index([ownerId], map: "invest_projects_owner")
+  @@index([status, validatedAt], map: "invest_projects_status_validated")
+  @@map("invest_projects")
+  @@schema("workbank")
+}
+
+model InvestorProfile {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  memberId    String       @unique @map("member_id") @db.Uuid
+  name        String
+  kind        InvestorKind @default(business_angel)
+  sectors     String?
+  stages      String?
+  ticketMin   Int?         @map("ticket_min")
+  ticketMax   Int?         @map("ticket_max")
+  currency    String       @default("XOF")
+  city        String?
+  countryCode String       @default("CI") @map("country_code")
+  description String
+  contact     String?
+  validatedAt DateTime?    @map("validated_at") @db.Timestamptz(6)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  member      Member       @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "investor_profiles_member_id_members_id_fk")
+
+  @@map("investor_profiles")
+  @@schema("workbank")
+}
+
+model InvestIntro {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String          @map("project_id") @db.Uuid
+  investorId  String          @map("investor_id") @db.Uuid
+  initiatorId String          @map("initiator_id") @db.Uuid
+  message     String
+  status      IntroStatus     @default(demandee)
+  outcome     String?
+  concludedAt DateTime?       @map("concluded_at") @db.Timestamptz(6)
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  project     InvestProject   @relation(fields: [projectId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_intros_project_id_invest_projects_id_fk")
+  investor    Member          @relation("InvestIntroInvestor", fields: [investorId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_intros_investor_id_members_id_fk")
+  initiator   Member          @relation("InvestIntroInitiator", fields: [initiatorId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_intros_initiator_id_members_id_fk")
+  messages    InvestMessage[]
+  meetings    InvestMeeting[]
+
+  @@unique([projectId, investorId], map: "invest_intros_project_investor")
+  @@index([investorId], map: "invest_intros_investor")
+  @@map("invest_intros")
+  @@schema("workbank")
+}
+
+model InvestMessage {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  introId   String      @map("intro_id") @db.Uuid
+  authorId  String      @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  intro     InvestIntro @relation(fields: [introId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_messages_intro_id_invest_intros_id_fk")
+  author    Member      @relation(fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_messages_author_id_members_id_fk")
+
+  @@index([introId, createdAt], map: "invest_messages_intro_created")
+  @@map("invest_messages")
+  @@schema("workbank")
+}
+
+model InvestMeeting {
+  id           String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  introId      String        @map("intro_id") @db.Uuid
+  proposedById String        @map("proposed_by_id") @db.Uuid
+  scheduledAt  DateTime      @map("scheduled_at") @db.Timestamptz(6)
+  mode         MeetingMode   @default(visio)
+  location     String?
+  note         String?
+  status       MeetingStatus @default(proposee)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  intro        InvestIntro   @relation(fields: [introId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_meetings_intro_id_invest_intros_id_fk")
+  proposedBy   Member        @relation(fields: [proposedById], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "invest_meetings_proposed_by_id_members_id_fk")
+
+  @@index([introId, scheduledAt], map: "invest_meetings_intro_scheduled")
+  @@map("invest_meetings")
+  @@schema("workbank")
+}
+
+enum InvestStage {
+  idee
+  prototype
+  demarrage
+  croissance
+
+  @@map("invest_stage")
+  @@schema("workbank")
+}
+
+enum InvestNeedType {
+  fonds_propres
+  pret
+  subvention
+  partenariat
+  autre
+
+  @@map("invest_need_type")
+  @@schema("workbank")
+}
+
+enum InvestProjectStatus {
+  ouvert
+  partenariat
+  clos
+
+  @@map("invest_project_status")
+  @@schema("workbank")
+}
+
+enum InvestorKind {
+  business_angel
+  fonds
+  institution
+  entreprise
+  autre
+
+  @@map("investor_kind")
+  @@schema("workbank")
+}
+
+enum IntroStatus {
+  demandee
+  en_discussion
+  conclu
+  refusee
+  abandonne
+
+  @@map("intro_status")
+  @@schema("workbank")
+}
+
+enum MeetingMode {
+  visio
+  presentiel
+  telephone
+
+  @@map("meeting_mode")
+  @@schema("workbank")
+}
+
+enum MeetingStatus {
+  proposee
+  confirmee
+  annulee
+
+  @@map("meeting_status")
   @@schema("workbank")
 }

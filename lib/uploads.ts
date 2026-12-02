@@ -92,6 +92,114 @@ export async function storeManagerExamDocument(managerId: string, entry: FormDat
   return { url, name };
 }
 
+const IMAGE_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export async function storeMemberPhoto(memberId: string, entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return { url: null };
+  if (entry.size > MAX_BYTES) return { error: "La photo dépasse 6 Mo." };
+  const extension = IMAGE_TYPES[entry.type];
+  if (!extension) return { error: "Utilisez une photo JPG, PNG ou WEBP." };
+  if (!/^[0-9a-f-]{36}$/i.test(memberId)) return { error: "Envoi refusé." };
+
+  const key = `uploads/photos/${memberId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
+}
+
+export async function removeMemberPhoto(memberId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(memberId)) return;
+  const prefix = `/uploads/photos/${memberId}/`;
+  await removeUpload(url, prefix, `uploads/photos/${memberId}`);
+}
+
+export async function storeOpportunityImage(managerId: string, entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return { url: null };
+  if (entry.size > MAX_BYTES) return { error: "L’image dépasse 6 Mo." };
+  const extension = IMAGE_TYPES[entry.type];
+  if (!extension) return { error: "Utilisez une image JPG, PNG ou WEBP." };
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return { error: "Envoi refusé." };
+
+  const key = `uploads/opportunites/${managerId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
+}
+
+export async function removeOpportunityImage(managerId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
+  const prefix = `/uploads/opportunites/${managerId}/`;
+  await removeUpload(url, prefix, `uploads/opportunites/${managerId}`);
+}
+
+export async function storeTrainingImage(managerId: string, entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return { url: null };
+  if (entry.size > MAX_BYTES) return { error: "L’image dépasse 6 Mo." };
+  const extension = IMAGE_TYPES[entry.type];
+  if (!extension) return { error: "Utilisez une image JPG, PNG ou WEBP." };
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return { error: "Envoi refusé." };
+
+  const key = `uploads/formations/${managerId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
+}
+
+export async function removeTrainingImage(managerId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
+  const prefix = `/uploads/formations/${managerId}/`;
+  await removeUpload(url, prefix, `uploads/formations/${managerId}`);
+}
+
+export async function storeExamConcoursImage(managerId: string, entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return { url: null };
+  if (entry.size > MAX_BYTES) return { error: "L’image dépasse 6 Mo." };
+  const extension = IMAGE_TYPES[entry.type];
+  if (!extension) return { error: "Utilisez une image JPG, PNG ou WEBP." };
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return { error: "Envoi refusé." };
+
+  const key = `uploads/examens-concours/${managerId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
+}
+
+export async function removeExamConcoursImage(managerId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
+  const prefix = `/uploads/examens-concours/${managerId}/`;
+  await removeUpload(url, prefix, `uploads/examens-concours/${managerId}`);
+}
+
+export async function storeOnlineEmploymentImage(managerId: string, entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return { url: null };
+  if (entry.size > MAX_BYTES) return { error: "L’image dépasse 6 Mo." };
+  const extension = IMAGE_TYPES[entry.type];
+  if (!extension) return { error: "Utilisez une image JPG, PNG ou WEBP." };
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return { error: "Envoi refusé." };
+
+  const key = `uploads/emplois-en-ligne/${managerId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
+}
+
+export async function removeOnlineEmploymentImage(managerId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
+  const prefix = `/uploads/emplois-en-ligne/${managerId}/`;
+  await removeUpload(url, prefix, `uploads/emplois-en-ligne/${managerId}`);
+}
+
+export async function storeCompanyListingImage(managerId: string, entry: FormDataEntryValue | null) {
+  if (!(entry instanceof File) || entry.size === 0) return { url: null };
+  if (entry.size > MAX_BYTES) return { error: "L’image dépasse 6 Mo." };
+  const extension = IMAGE_TYPES[entry.type];
+  if (!extension) return { error: "Utilisez une image JPG, PNG ou WEBP." };
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return { error: "Envoi refusé." };
+
+  const key = `uploads/entreprises/${managerId}/${randomUUID()}.${extension}`;
+  return { url: await storeUpload(key, entry) };
+}
+
+export async function removeCompanyListingImage(managerId: string, url: string | null) {
+  if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
+  const prefix = `/uploads/entreprises/${managerId}/`;
+  await removeUpload(url, prefix, `uploads/entreprises/${managerId}`);
+}
+
 export async function removeManagerExamDocument(managerId: string, url: string | null) {
   if (!/^[0-9a-f-]{36}$/i.test(managerId)) return;
   const prefix = `/uploads/manager-examens/${managerId}/`;

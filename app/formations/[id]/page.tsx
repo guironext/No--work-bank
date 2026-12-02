@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicFrame } from "@/components/public-frame";
@@ -58,7 +59,17 @@ async function TrainingDetails({ params }: TrainingPageProps) {
         </header>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <article className="card min-w-0 p-5 sm:p-7">
+          <article className="card min-w-0 overflow-hidden p-0">
+            {training.imageUrl ? (
+              <Image
+                src={training.imageUrl}
+                alt=""
+                width={1200}
+                height={675}
+                className="aspect-[16/9] w-full object-cover"
+              />
+            ) : null}
+            <div className="p-5 sm:p-7">
             <h2 className="text-lg font-bold text-navy">À propos de la formation</h2>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-ink/75">
               {training.description}
@@ -88,6 +99,7 @@ async function TrainingDetails({ params }: TrainingPageProps) {
                 ) : null}
               </dl>
             ) : null}
+            </div>
           </article>
 
           <aside className="card grid content-start gap-3 p-5">

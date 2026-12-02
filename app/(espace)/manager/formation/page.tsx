@@ -1,14 +1,16 @@
+import Image from "next/image";
 import { ManagerTrainingActions } from "@/components/manager-training-actions";
 import { ManagerTrainingDialog } from "@/components/manager-training-dialog";
 import { Empty } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { listManagerTrainings } from "@/lib/data";
+import { requireMember } from "@/lib/member";
 
 export const instant = false;
 export const metadata = { title: "Formations" };
 
 export default async function ManagerTrainingPage() {
-  const trainings = await listManagerTrainings();
+  const [trainings, member] = await Promise.all([listManagerTrainings(), requireMember()]);
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-6 sm:gap-8">
@@ -21,7 +23,7 @@ export default async function ManagerTrainingPage() {
           </p>
           <h1 className="display mt-3 text-3xl sm:text-4xl">Formations</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-white/75">
-            Publiez des formations utiles et suivez leur validation depuis un seul espace.
+            Ajoutez une formation, puis validez-la vous-même. Elle n’est publiée qu’après votre validation.
           </p>
         </div>
         <div className="relative shrink-0">
@@ -45,48 +47,52 @@ export default async function ManagerTrainingPage() {
         </header>
 
         {trainings.length > 0 ? (
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
             {trainings.map((training) => {
               const details = [
                 ["Lieu", training.location],
                 ["Contact", training.contact],
                 ["Personnes à contacter", training.contactPeople],
               ].filter((detail): detail is [string, string] => Boolean(detail[1]));
+              const validated = training.validatedAt !== null;
 
               return (
                 <article
                   key={training.id}
-                  className="card group relative flex h-[28rem] min-w-0 flex-col overflow-hidden p-4 transition-shadow hover:shadow-lg sm:p-6"
+                  className="card group flex min-w-0 flex-col overflow-hidden p-0 transition-shadow hover:shadow-lg"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-green via-blue to-gold"
-                  />
+                  {training.imageUrl ? (
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-gold/10 sm:aspect-[16/9]">
+                      <Image
+                        src={training.imageUrl}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 32rem, 100vw"
+                        className="object-cover"
+                      />
+                      <span className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ${validated ? "bg-white/95 text-leaf" : "bg-white/95 text-[#82570d]"}`}>
+                        {validated ? "Validée" : "À valider"}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-3 border-b border-line/80 bg-gold/10 px-4 py-3 sm:px-5">
+                      <p className="text-[11px] font-bold tracking-[0.14em] text-green uppercase">Formation</p>
+                      <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${validated ? "bg-white text-leaf" : "bg-white text-[#82570d]"}`}>
+                        {validated ? "Validée" : "À valider"}
+                      </span>
+                    </div>
+                  )}
+
                   <div
                     tabIndex={0}
                     aria-label={`Contenu de la formation ${training.title}`}
-                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"
+                    className="max-h-80 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:thin] sm:px-5"
                   >
-                    <header className="flex min-w-0 items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[11px] font-bold tracking-[0.14em] text-green uppercase">Formation</p>
-                          <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${training.validatedAt ? "bg-green/10 text-leaf" : "bg-gold/15 text-[#82570d]"}`}>
-                            {training.validatedAt ? "Validée" : "À valider"}
-                          </span>
-                        </div>
-                        <h3 className="mt-2 break-words text-xl font-bold leading-snug text-navy sm:text-2xl">
-                          {training.title}
-                        </h3>
-                      </div>
-                      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-2xl bg-green/10 text-green">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="size-5">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M4 20h16M6 17V7l6-3 6 3v10M9 10h.01M15 10h.01M9 13h.01M15 13h.01M10 17v-2h4v2" />
-                        </svg>
-                      </span>
-                    </header>
+                    <h3 className="break-words text-lg font-bold leading-snug text-navy sm:text-xl">
+                      {training.title}
+                    </h3>
 
-                    <dl className="mt-4 grid gap-3 rounded-2xl bg-paper p-3 sm:grid-cols-2 sm:p-4">
+                    <dl className="mt-4 grid gap-3 rounded-2xl bg-paper p-3 sm:p-4">
                       <div className="min-w-0">
                         <dt className="text-xs font-semibold text-ink/50">Début de formation</dt>
                         <dd className="mt-1">
@@ -139,11 +145,14 @@ export default async function ManagerTrainingPage() {
                     ) : null}
                   </div>
 
-                  <ManagerTrainingActions
-                    id={training.id}
-                    title={training.title}
-                    initiallyValidated={training.validatedAt !== null}
-                  />
+                  <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                    <ManagerTrainingActions
+                      id={training.id}
+                      title={training.title}
+                      initiallyValidated={validated}
+                      ownedByViewer={training.managerId === member.id}
+                    />
+                  </div>
                 </article>
               );
             })}
@@ -151,7 +160,7 @@ export default async function ManagerTrainingPage() {
         ) : (
           <Empty
             title="Aucune formation pour le moment"
-            text="Ajoutez votre première formation : elle apparaîtra ici après son enregistrement."
+            text="Ajoutez votre première formation. Elle restera en attente jusqu’à ce que vous la validiez."
           />
         )}
       </section>

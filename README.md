@@ -27,7 +27,7 @@ En local, les documents restent dans `public/uploads`. En production sur Vercel,
 
 ## Paiements
 
-Les demandes enregistrent un paiement en attente (CinetPay, Mobile Money ou carte). L'encaissement réel sera branché après validation de la passerelle. L'administration peut confirmer un paiement : l'abonnement et la commission d'un ambassadeur parrain sont alors calculés.
+Les demandes enregistrent un paiement en attente (CinetPay, Mobile Money ou carte). L'encaissement réel sera branché après validation de la passerelle. L'administration peut confirmer un paiement : l'abonnement est alors activé (les commissions de parrainage sont désactivées depuis la suppression du rôle Ambassadeur).
 
 ## Versions suivantes
 

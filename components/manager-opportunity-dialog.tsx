@@ -7,8 +7,10 @@ export function ManagerOpportunityDialog() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [imageName, setImageName] = useState("");
   const [pending, startTransition] = useTransition();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -22,6 +24,8 @@ export function ManagerOpportunityDialog() {
     if (pending) return;
     setOpen(false);
     setError("");
+    setImageName("");
+    formRef.current?.reset();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -37,6 +41,8 @@ export function ManagerOpportunityDialog() {
       }
       setOpen(false);
       setSaved(true);
+      setImageName("");
+      formRef.current?.reset();
     });
   }
 
@@ -114,7 +120,7 @@ export function ManagerOpportunityDialog() {
               </button>
             </header>
 
-            <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+            <form ref={formRef} className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:space-y-5 sm:px-7 sm:py-6">
                 <section aria-labelledby="opportunity-main-fields" className="grid gap-4 rounded-2xl border border-line/80 bg-paper/55 p-4 sm:gap-5 sm:p-5">
                   <div className="flex items-start gap-3">
@@ -188,6 +194,22 @@ export function ManagerOpportunityDialog() {
                       <input name="contact" maxLength={180} placeholder="E-mail ou téléphone" className="min-h-12" />
                     </label>
                   </div>
+
+                  <label className="field">
+                    <span>Image d’illustration <em className="ml-1 text-xs font-normal not-italic text-ink/45">facultatif</em></span>
+                    <input
+                      name="image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="min-h-12 file:mr-3 file:rounded-full file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white"
+                      onChange={(event) => setImageName(event.currentTarget.files?.[0]?.name ?? "")}
+                    />
+                    <p className="text-xs leading-5 text-ink/50">
+                      {imageName
+                        ? `Image choisie : ${imageName}. Vous pouvez enregistrer sans image.`
+                        : "JPG, PNG ou WEBP, 6 Mo maximum. L’opportunité peut être publiée sans image."}
+                    </p>
+                  </label>
 
                   <label className="field">
                     <span>Lien d’inscription <em className="ml-1 text-xs font-normal not-italic text-ink/45">facultatif</em></span>

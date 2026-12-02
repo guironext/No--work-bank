@@ -7,10 +7,12 @@ export function ManagerTrainingActions({
   id,
   title,
   initiallyValidated,
+  ownedByViewer,
 }: {
   id: string;
   title: string;
   initiallyValidated: boolean;
+  ownedByViewer: boolean;
 }) {
   const [validated, setValidated] = useState(initiallyValidated);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -92,12 +94,17 @@ export function ManagerTrainingActions({
                 {validated ? "Validée" : "À valider"}
               </p>
               <p className="mt-0.5 text-xs text-ink/55">
-                {validated ? "Cette formation a été confirmée." : "Validez cette formation pour la confirmer."}
+                {validated
+                  ? "Cette formation est publiée."
+                  : ownedByViewer
+                    ? "Validez cette formation pour la publier."
+                    : "En attente de validation par le manager qui l’a créée."}
               </p>
             </div>
           </div>
 
           <div className="flex items-center justify-end gap-2">
+            {ownedByViewer && (
             <button
               type="button"
               aria-label={validated ? `Formation déjà validée : ${title}` : `Valider la formation : ${title}`}
@@ -111,6 +118,7 @@ export function ManagerTrainingActions({
                 <circle cx="12" cy="12" r="9" />
               </svg>
             </button>
+            )}
             <button
               type="button"
               aria-label={`Supprimer la formation : ${title}`}

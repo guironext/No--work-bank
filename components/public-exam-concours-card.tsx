@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { formatDate } from "@/lib/format";
 import { ManagerExamConcoursActions } from "@/components/manager-exam-concours-actions";
@@ -12,6 +13,7 @@ export type PublicExamConcoursCardData = {
   ministry: string | null;
   documentUrl: string | null;
   documentName: string | null;
+  imageUrl?: string | null;
 };
 
 export function PublicExamConcoursCard({
@@ -22,14 +24,32 @@ export function PublicExamConcoursCard({
   managerControls?: boolean;
 }) {
   return (
-    <article className="card group relative flex h-full min-w-0 flex-col overflow-hidden p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl sm:p-5">
-      <div aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${item.type === "examen" ? "from-blue via-green to-gold" : "from-green via-blue to-gold"}`} />
+    <article className="card group relative flex h-full min-w-0 flex-col overflow-hidden p-0 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl">
+      {item.imageUrl ? (
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-navy/5 sm:aspect-[16/9]">
+          <Image
+            src={item.imageUrl}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 22rem, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition duration-300 group-hover:scale-[1.03]"
+          />
+          <span className={`absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold uppercase shadow-sm ${item.type === "examen" ? "text-blue" : "text-leaf"}`}>
+            {item.type}
+          </span>
+        </div>
+      ) : (
+        <div aria-hidden="true" className={`h-1 bg-gradient-to-r ${item.type === "examen" ? "from-blue via-green to-gold" : "from-green via-blue to-gold"}`} />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${item.type === "examen" ? "bg-blue/10 text-blue" : "bg-green/10 text-leaf"}`}>
-              {item.type}
-            </span>
+            {item.imageUrl ? null : (
+              <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${item.type === "examen" ? "bg-blue/10 text-blue" : "bg-green/10 text-leaf"}`}>
+                {item.type}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1 rounded-full bg-green/10 px-2.5 py-1 text-[10px] font-bold text-leaf">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-3.5">
                 <path d="m4 10 4 4 8-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -105,6 +125,7 @@ export function PublicExamConcoursCard({
       {managerControls ? (
         <ManagerExamConcoursActions id={item.id} title={item.title} initiallyValidated />
       ) : null}
+      </div>
     </article>
   );
 }

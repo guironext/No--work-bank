@@ -2,7 +2,7 @@ import "server-only";
 
 import { connection } from "next/server";
 import { Prisma } from "./generated/prisma/client";
-import { db } from "./db";
+import { db, withDbRetry } from "./db";
 import type { Member } from "./db/schema";
 
 function like(value: string) {
@@ -100,22 +100,26 @@ export async function profileBundle(memberId: string) {
   return { skills, educations, experiences, portfolio, references };
 }
 
+export function profileSteps(
+  member: Member,
+  counts: { skills: number; educations: number; experiences: number },
+) {
+  return [
+    { id: "identite", label: "Identité", ok: Boolean(member.firstName && member.lastName && member.phone && member.city) },
+    { id: "identite", label: "Métier et disponibilité", ok: Boolean(member.domain && member.availability) },
+    { id: "identite", label: "Présentation", ok: Boolean(member.bio) },
+    { id: "experiences", label: "Expériences", ok: counts.experiences > 0 },
+    { id: "competences", label: "Compétences", ok: counts.skills > 0 },
+    { id: "diplomes", label: "Formations", ok: counts.educations > 0 },
+  ];
+}
+
 export function completion(
   member: Member,
   counts: { skills: number; educations: number; experiences: number },
 ) {
-  const checks = [
-    member.firstName,
-    member.lastName,
-    member.phone,
-    member.city,
-    member.domain,
-    member.bio,
-    counts.skills > 0,
-    counts.educations > 0,
-    counts.experiences > 0,
-  ];
-  return Math.round((100 * checks.filter(Boolean).length) / checks.length);
+  const steps = profileSteps(member, counts);
+  return Math.round((100 * steps.filter((step) => step.ok).length) / steps.length);
 }
 
 export async function listTalents() {
@@ -124,6 +128,123 @@ export async function listTalents() {
     orderBy: { updatedAt: "desc" },
     take: 48,
   });
+}
+
+const talentCardSelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  headline: true,
+  domain: true,
+  city: true,
+  countryCode: true,
+  availability: true,
+  bio: true,
+  photoUrl: true,
+  professionalId: true,
+  cvValidatedAt: true,
+  skills: { orderBy: { level: "desc" }, take: 5, select: { id: true, name: true } },
+  experiences: {
+    orderBy: { current: "desc" },
+    take: 1,
+    select: { title: true, organization: true, current: true },
+  },
+  educations: { take: 1, select: { title: true, institution: true, year: true } },
+} as const;
+
+function toTalentCard<
+  T extends { skills: unknown[]; experiences: unknown[]; educations: unknown[] },
+>({ skills, experiences, educations, ...member }: T) {
+  return {
+    ...member,
+    skills: skills as { id: string; name: string }[],
+    experience: (experiences[0] ?? null) as { title: string; organization: string; current: boolean } | null,
+    education: (educations[0] ?? null) as { title: string; institution: string; year: string | null } | null,
+  };
+}
+
+const talentConsent = [{ shareWithRecruiters: true }, { cvPublic: true }];
+
+/** Accueil : CV de candidats partagés ET validés par un manager. */
+export async function listPublicTalentCards(take = 4) {
+  const rows = await db.member.findMany({
+    where: {
+      role: "candidat",
+      deletionRequestedAt: null,
+      cvValidatedAt: { not: null },
+      OR: talentConsent,
+    },
+    orderBy: { cvValidatedAt: "desc" },
+    take,
+    select: talentCardSelect,
+  });
+  return rows.map(toTalentCard);
+}
+
+/**
+ * Page /talents : mêmes CV que l'accueil (partagés ET validés), avec davantage de détails
+ * (plusieurs expériences et formations, plus de compétences). Aucune coordonnée n'est exposée.
+ */
+export async function listPublicTalentProfiles(take = 60) {
+  const rows = await db.member.findMany({
+    where: {
+      role: "candidat",
+      deletionRequestedAt: null,
+      cvValidatedAt: { not: null },
+      OR: talentConsent,
+    },
+    orderBy: { cvValidatedAt: "desc" },
+    take,
+    select: {
+      ...talentCardSelect,
+      educationLevel: true,
+      jobType: true,
+      skills: { orderBy: { level: "desc" }, take: 12, select: { id: true, name: true } },
+      experiences: {
+        orderBy: [{ current: "desc" }, { startDate: { sort: "desc", nulls: "last" } }],
+        take: 3,
+        select: { id: true, title: true, organization: true, current: true, startDate: true, endDate: true },
+      },
+      educations: {
+        orderBy: { year: { sort: "desc", nulls: "last" } },
+        take: 3,
+        select: { id: true, title: true, institution: true, year: true },
+      },
+    },
+  });
+  return rows.map((row) => ({
+    ...toTalentCard(row),
+    educationLevel: row.educationLevel,
+    jobType: row.jobType,
+    experiences: row.experiences,
+    educations: row.educations,
+  }));
+}
+
+/** Un CV entre dans la file du manager dès que le candidat l'a généré ou autorisé son partage. */
+const talentCvQueue = [{ cvGeneratedAt: { not: null } }, ...talentConsent];
+
+/**
+ * Espace manager : tous les CV de candidats générés ou partagés, à valider ou déjà validés.
+ * Les CV à valider viennent en premier, les plus récents d'abord.
+ */
+export async function listTalentCvsForManager() {
+  const rows = await db.member.findMany({
+    where: { role: "candidat", deletionRequestedAt: null, OR: talentCvQueue },
+    orderBy: [
+      { cvValidatedAt: { sort: "asc", nulls: "first" } },
+      { cvGeneratedAt: { sort: "desc", nulls: "last" } },
+      { updatedAt: "desc" },
+    ],
+    take: 120,
+    select: {
+      ...talentCardSelect,
+      cvGeneratedAt: true,
+      shareWithRecruiters: true,
+      cvPublic: true,
+    },
+  });
+  return rows.map(toTalentCard);
 }
 
 export async function getTalent(id: string) {
@@ -136,6 +257,8 @@ export async function viewerCanSeeTalent(viewer: Member | null, talent: Member) 
   if (talent.shareWithRecruiters || talent.cvPublic) return true;
   if (!viewer) return false;
   if (viewer.id === talent.id || viewer.isAdmin) return true;
+  // Un manager approuvé relit les CV générés pour les valider.
+  if (viewer.role === "manager" && viewer.approvalStatus === "approved" && talent.cvGeneratedAt) return true;
   const company = await companyByOwner(viewer.id);
   if (!company) return false;
   const hit = await db.application.findFirst({
@@ -202,6 +325,10 @@ export async function listFavorites(memberId: string) {
     const { companies: company, ...job } = jobWithCompany;
     return { job, company };
   });
+}
+
+export async function listJobAlerts(memberId: string) {
+  return db.jobAlert.findMany({ where: { memberId }, orderBy: { createdAt: "desc" } });
 }
 
 export async function isFavorite(memberId: string, jobId: string) {
@@ -293,7 +420,7 @@ export async function listNotifications(memberId: string) {
 }
 
 export async function unreadCount(memberId: string) {
-  return db.notification.count({ where: { memberId, readAt: null } });
+  return withDbRetry(() => db.notification.count({ where: { memberId, readAt: null } }));
 }
 
 export async function listPlans() {
@@ -366,9 +493,11 @@ export async function adminOverview() {
 }
 
 export async function listMembersAdmin() {
-  return db.member.findMany({
-    orderBy: [{ approvalStatus: "asc" }, { createdAt: "desc" }],
-  });
+  return withDbRetry(() =>
+    db.member.findMany({
+      orderBy: [{ approvalStatus: "asc" }, { createdAt: "desc" }],
+    }),
+  );
 }
 
 export async function listManagerOpportunities() {
@@ -414,6 +543,7 @@ export async function listValidatedManagerCompanyListings() {
       location: true,
       website: true,
       contact: true,
+      imageUrl: true,
     },
   });
 }
@@ -431,6 +561,7 @@ export async function getValidatedManagerCompanyListing(id: string) {
       location: true,
       website: true,
       contact: true,
+      imageUrl: true,
     },
   });
 }
@@ -447,6 +578,7 @@ export async function listValidatedOpportunities() {
       validFrom: true,
       validUntil: true,
       location: true,
+      imageUrl: true,
     },
   });
 }
@@ -486,6 +618,7 @@ export async function listValidatedManagerOnlineEmploymentPosts() {
       companyName: true,
       registrationLink: true,
       contact: true,
+      imageUrl: true,
       validatedAt: true,
     },
   });
@@ -503,6 +636,7 @@ export async function getValidatedManagerOnlineEmploymentPost(id: string) {
       companyName: true,
       registrationLink: true,
       contact: true,
+      imageUrl: true,
     },
   });
 }
@@ -520,6 +654,7 @@ export async function listValidatedManagerTrainings() {
       validUntil: true,
       description: true,
       location: true,
+      imageUrl: true,
     },
   });
 }
@@ -539,6 +674,7 @@ export async function listValidatedManagerExamConcours() {
       ministry: true,
       documentUrl: true,
       documentName: true,
+      imageUrl: true,
       validatedAt: true,
     },
   });
@@ -559,6 +695,7 @@ export async function getValidatedManagerExamConcours(id: string) {
       ministry: true,
       documentUrl: true,
       documentName: true,
+      imageUrl: true,
     },
   });
 }
@@ -579,6 +716,7 @@ export async function getValidatedManagerTraining(id: string) {
       registrationLink: true,
       contact: true,
       contactPeople: true,
+      imageUrl: true,
     },
   });
 }
@@ -621,6 +759,7 @@ export async function getValidatedOpportunity(id: string) {
       registrationLink: true,
       contact: true,
       contactPeople: true,
+      imageUrl: true,
     },
   });
 }

@@ -1,43 +1,62 @@
 import Link from "next/link";
+import {
+  listManagerEmploymentPosts,
+  listManagerExamConcours,
+  listManagerOpportunities,
+  listManagerTrainings,
+} from "@/lib/data";
 
+export const instant = false;
 export const metadata = { title: "Espace Manager" };
 
 const modules = [
   {
-    number: "01",
     category: "Découvrir",
     title: "Opportunités",
     description: "Repérez les pistes et projets adaptés à vos objectifs.",
     href: "/manager/opportunites",
     accent: "bg-green/10 text-green",
+    key: "opportunities",
   },
   {
-    number: "02",
     category: "Travailler",
     title: "Offres d'emplois et stages",
     description: "Consultez les offres et préparez vos prochaines candidatures.",
     href: "/manager/emplois-stages",
     accent: "bg-blue/10 text-blue",
+    key: "posts",
   },
   {
-    number: "03",
     category: "Se préparer",
     title: "Examens et Concours",
     description: "Retrouvez les examens, concours et échéances à venir.",
     href: "/manager/examen-concours",
     accent: "bg-gold/15 text-[#8a5b08]",
+    key: "exams",
   },
   {
-    number: "04",
     category: "Progresser",
     title: "Formation",
     description: "Explorez des parcours pour renforcer vos compétences.",
     href: "/manager/formation",
     accent: "bg-navy/10 text-navy",
+    key: "trainings",
   },
-];
+] as const;
 
-export default function ManagerHomePage() {
+export default async function ManagerHomePage() {
+  const [opportunities, posts, exams, trainings] = await Promise.all([
+    listManagerOpportunities().catch(() => []),
+    listManagerEmploymentPosts().catch(() => []),
+    listManagerExamConcours().catch(() => []),
+    listManagerTrainings().catch(() => []),
+  ]);
+  const counts = {
+    opportunities: opportunities.length,
+    posts: posts.length,
+    exams: exams.length,
+    trainings: trainings.length,
+  };
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-5 sm:gap-8">
       <section className="relative isolate overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-navy via-blue to-[#0c6b30] p-4 text-white shadow-xl shadow-navy/10 sm:rounded-[2rem] sm:p-8 xl:p-10">
@@ -92,13 +111,13 @@ export default function ManagerHomePage() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {modules.map((module) => (
             <Link
-              key={module.number}
+              key={module.key}
               href={module.href}
               className="group card flex min-w-0 flex-col p-3 transition duration-200 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green sm:p-5"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className={`grid size-11 shrink-0 place-items-center rounded-2xl text-sm font-bold ${module.accent}`}>
-                  {module.number}
+                  {counts[module.key]}
                 </span>
                 <svg
                   aria-hidden="true"

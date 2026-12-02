@@ -68,14 +68,20 @@ export default async function JobPage(props: {
             {application ? (
               <p className="text-sm">Votre dossier est déjà transmis. Suivez-le dans vos candidatures.</p>
             ) : member ? (
+              <>
+              <form action={applyToJob}>
+                <input type="hidden" name="jobId" value={job.id} />
+                <SubmitButton>Postuler en un clic</SubmitButton>
+              </form>
               <form action={applyToJob} className="grid gap-3">
                 <input type="hidden" name="jobId" value={job.id} />
                 <label className="field">
-                  <span>Message d&apos;accompagnement</span>
+                  <span>Message d&apos;accompagnement, facultatif</span>
                   <textarea name="coverLetter" placeholder="Pourquoi ce poste vous correspond." />
                 </label>
-                <SubmitButton>Postuler</SubmitButton>
+                <SubmitButton variant="btn btn-ghost">Postuler avec un message</SubmitButton>
               </form>
+              </>
             ) : (
               <Link className="btn" href="/sign-up">
                 Créer mon compte pour postuler

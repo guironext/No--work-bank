@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PublicFrame } from "@/components/public-frame";
@@ -47,7 +48,13 @@ async function ExamConcoursDetails({ params }: ExamConcoursPageProps) {
         </header>
 
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <article className="card min-w-0 p-5 sm:p-7">
+          <article className="card min-w-0 overflow-hidden p-0">
+            {item.imageUrl ? (
+              <div className="relative aspect-[16/9] w-full bg-navy/5">
+                <Image src={item.imageUrl} alt="" fill sizes="(min-width: 1024px) 42rem, 100vw" className="object-cover" priority />
+              </div>
+            ) : null}
+            <div className="p-5 sm:p-7">
             <h2 className="text-lg font-bold text-navy">Description</h2>
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-ink/75">{item.description}</p>
 
@@ -76,6 +83,7 @@ async function ExamConcoursDetails({ params }: ExamConcoursPageProps) {
                 ) : null}
               </dl>
             ) : null}
+            </div>
           </article>
 
           <aside className="card grid content-start gap-3 p-5">
