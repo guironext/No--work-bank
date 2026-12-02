@@ -18,8 +18,14 @@ const MANAGER_EXAM_TYPES: Record<string, string> = {
 
 const MAX_BYTES = 6 * 1024 * 1024;
 
+/**
+ * Vercel Blob dès qu'il est disponible (production, ou jeton présent en local). Local et production
+ * partagent la même base : une image écrite dans `public/uploads` n'existerait pas sur Vercel.
+ */
+const blobEnabled = () => Boolean(process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN);
+
 async function storeUpload(key: string, file: File) {
-  if (process.env.VERCEL) {
+  if (blobEnabled()) {
     const blob = await put(key, file, {
       access: "public",
       addRandomSuffix: true,
